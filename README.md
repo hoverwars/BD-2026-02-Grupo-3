@@ -1,0 +1,49 @@
+# BD-2026-02-Grupo-3
+
+This repository contains an aplication which allow to buy, cancel y handle flight reservations.
+
+
+## Tech stack
+
+| Layer    | Technology                     |
+|----------|--------------------------------|
+| Backend  | Java 25, Spring Boot, Maven    |
+| Frontend | React Router, Vite, TypeScript, Tailwind CSS, shadcn/ui |
+| Database | MySQL                          |
+
+### Backend
+
+The backend lives in `src/back` and is a classic Spring Boot REST API (Spring Web, built with Maven).
+API routes are prefixed with `/api` (e.g. `GET /api/hello`).
+Swagger UI is available at `/swagger-ui.html` only when the `ENVIRONMENT` environment variable is set to `DEV`.
+No database connection is configured yet.
+
+**Run it** (requires JDK 25 only; Maven is provided by the Maven Wrapper):
+
+```bash
+cd src/back
+./mvnw spring-boot:run          # Windows: .\mvnw.cmd spring-boot:run
+# with Swagger enabled:
+# Bash:       ENVIRONMENT=DEV ./mvnw spring-boot:run
+# PowerShell: $env:ENVIRONMENT="DEV"; .\mvnw.cmd spring-boot:run
+```
+
+The API is served on `http://localhost:8080`. See [doc/dev/run_back.md](doc/dev/run_back.md) for details.
+
+
+### Frontend
+
+The frontend lives in `src/front` and is a React Router (framework mode) app built with Vite and TypeScript.
+Styling is done with Tailwind CSS and shadcn/ui components (neutral theme).
+In development, the Vite dev server proxies `/api/*` requests to the backend (`http://localhost:8080`),
+so the frontend only ever calls its own origin (in production, front and back share the same server).
+
+**Run it** (requires Node.js 22+; start the backend first to get a response from the API):
+
+```bash
+cd src/front
+npm install
+npm run dev
+```
+
+The app is served on `http://localhost:5173`. See [doc/dev/run_front.md](doc/dev/run_front.md) for details.
