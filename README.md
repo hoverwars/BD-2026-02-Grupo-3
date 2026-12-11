@@ -16,7 +16,11 @@ This repository contains an aplication which allow to buy, cancel y handle fligh
 The backend lives in `src/back` and is a classic Spring Boot REST API (Spring Web, built with Maven).
 API routes are prefixed with `/api` (e.g. `GET /api/hello`).
 Swagger UI is available at `/swagger-ui.html` only when the `ENVIRONMENT` environment variable is set to `DEV`.
-No database connection is configured yet.
+The backend talks to MySQL through plain JDBC (`JdbcClient`, hand-written SQL, no ORM).
+Connection settings live in `src/back/src/main/resources/application.yml` and can be overridden with the
+environment variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+(defaults: `localhost:3306`, database `aviacion`, user `flights`, password `flights`).
+The schema is managed by Flyway migrations in `src/back/src/main/resources/db/migration`, applied at startup.
 
 **Run it** (requires JDK 25 only; Maven is provided by the Maven Wrapper):
 
