@@ -1,3 +1,9 @@
-import { type RouteConfig, index } from "@react-router/dev/routes";
+import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+export default [
+  index("routes/home.tsx"),
+  // Component gallery: only registered outside of production builds.
+  ...(process.env.NODE_ENV !== "production"
+    ? [route("dev/components", "routes/dev.components.tsx")]
+    : []),
+] satisfies RouteConfig;
