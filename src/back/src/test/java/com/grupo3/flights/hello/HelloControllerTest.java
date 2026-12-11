@@ -11,11 +11,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.grupo3.flights.db.MySqlTestContainerConfig;
+import com.grupo3.flights.db.EmbeddedDatabaseConfig;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(MySqlTestContainerConfig.class)
+@Import(EmbeddedDatabaseConfig.class)
 class HelloControllerTest {
 
     @Autowired

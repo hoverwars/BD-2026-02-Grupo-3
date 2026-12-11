@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
-@Import(MySqlTestContainerConfig.class)
+@Import(EmbeddedDatabaseConfig.class)
 class MigrationTest {
 
     @Autowired

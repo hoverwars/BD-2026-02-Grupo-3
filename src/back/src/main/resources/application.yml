@@ -6,8 +6,8 @@ spring:
   # variable (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD) or edited here.
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:aviacion}
-    username: ${DB_USER:root}
-    password: ${DB_PASSWORD:root}
+    username: ${DB_USER:flights}
+    password: ${DB_PASSWORD:flights}
 
   # Schema migrations: V<n>__<description>.sql files, applied in order at startup.
   flyway:

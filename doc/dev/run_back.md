@@ -80,7 +80,7 @@ Then open:
 
 ## Run the tests
 
-Tests start a throwaway MySQL with Testcontainers, so Docker must be running.
+Tests start an embedded MariaDB (MySQL-compatible, via MariaDB4j) on a free port and apply the Flyway migrations on it. No Docker or local MySQL is needed; the MariaDB binaries are downloaded from Maven on first use.
 
 ```bash
 cd src/back
