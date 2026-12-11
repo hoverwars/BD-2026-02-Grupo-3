@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
 import type { Route } from "./+types/home";
 import {
@@ -8,11 +9,12 @@ import {
   CardHeader,
   CardTitle,
 } from "~/components/ui/card";
+import i18n from "~/i18n";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Flights - Hello world" },
-    { name: "description", content: "Flight reservations application" },
+    { title: i18n.t("home.metaTitle") },
+    { name: "description", content: i18n.t("home.metaDescription") },
   ];
 }
 
@@ -23,6 +25,7 @@ type State =
   | { status: "error"; error: string };
 
 export default function Home() {
+  const { t } = useTranslation();
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function Home() {
         if (controller.signal.aborted) return;
         setState({
           status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
+          error: err instanceof Error ? err.message : i18n.t("common.unknownError"),
         });
       });
 
@@ -49,21 +52,21 @@ export default function Home() {
     <main className="flex min-h-screen items-center justify-center p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Hello world</CardTitle>
+          <CardTitle>{t("home.title")}</CardTitle>
           <CardDescription>
-            Response from <code>GET /api/hello</code>
+            <Trans i18nKey="home.description" components={{ code: <code /> }} />
           </CardDescription>
         </CardHeader>
         <CardContent>
           {state.status === "loading" && (
-            <p className="text-muted-foreground">Loading...</p>
+            <p className="text-muted-foreground">{t("common.loading")}</p>
           )}
           {state.status === "success" && (
             <p className="text-lg font-medium">{state.message}</p>
           )}
           {state.status === "error" && (
             <p className="text-destructive">
-              Could not reach the API: {state.error}
+              {t("home.apiError", { error: state.error })}
             </p>
           )}
         </CardContent>
