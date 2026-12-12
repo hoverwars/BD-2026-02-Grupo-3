@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { Palette } from "lucide-react";
+import { useNavigate } from "react-router";
+import { LogOut } from "lucide-react";
 
 import type { Route } from "./+types/home";
+import { DevComponentsButton } from "~/components/dev-components-button";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -13,12 +14,18 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import i18n from "~/i18n";
+import { api } from "~/lib/api";
+import { requireClient } from "~/lib/session";
 
 export function meta({}: Route.MetaArgs) {
   return [
     { title: i18n.t("home.metaTitle") },
     { name: "description", content: i18n.t("home.metaDescription") },
   ];
+}
+
+export function clientLoader() {
+  return requireClient();
 }
 
 type HelloResponse = { message: string };
@@ -30,13 +37,27 @@ type State =
 export default function Home() {
   const { t } = useTranslation();
   const [state, setState] = useState<State>({ status: "loading" });
+  const navigate = useNavigate();
+  const [logoutFailed, setLogoutFailed] = useState(false);
+
+  async function logout() {
+    setLogoutFailed(false);
+    try {
+      await api("/clients/logout", { method: "POST" });
+      await navigate("/login", { replace: true });
+    } catch {
+      setLogoutFailed(true);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
 
     fetch("/api/hello", { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error(`Estado inesperado ${res.status}`);
+        if (!res.ok) {
+          throw new Error(i18n.t("home.unexpectedStatus", { status: res.status }));
+        }
         return res.json() as Promise<HelloResponse>;
       })
       .then((data) => setState({ status: "success", message: data.message }))
@@ -52,7 +73,7 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-5 p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>{t("home.title")}</CardTitle>
@@ -74,17 +95,16 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
-      {import.meta.env.DEV && (
-        <Button
-          variant="dark"
-          nativeButton={false}
-          render={<Link to="/dev/components" />}
-          className="fixed right-6 bottom-6 shadow-lg"
-        >
-          <Palette data-icon="inline-start" />
-          Componentes (dev)
-        </Button>
+      <Button variant="outline" onClick={logout}>
+        <LogOut data-icon="inline-start" />
+        {t("home.logout")}
+      </Button>
+      {logoutFailed && (
+        <p role="alert" className="text-destructive text-sm">
+          {t("errors.UNKNOWN")}
+        </p>
       )}
+      <DevComponentsButton />
     </main>
   );
 }
