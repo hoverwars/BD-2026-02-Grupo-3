@@ -61,6 +61,7 @@ export default function Register() {
 
   return (
     <AuthCard
+      wide
       title={t("register.title")}
       description={t("register.description")}
       errorMessage={generalError}
@@ -75,12 +76,8 @@ export default function Register() {
     >
       {/* noValidate: the API validates, so messages are always in our language. */}
       <form onSubmit={onSubmit} noValidate>
-        <FieldGroup>
-          <FormField
-            name="documentNumber"
-            label={t("register.documentNumber")}
-            error={errorFor("documentNumber")}
-          />
+        {/* Two columns, pairing related fields, to keep the page short. */}
+        <FieldGroup className="grid items-start gap-4 sm:grid-cols-2">
           <FormField
             name="firstNames"
             label={t("register.firstNames")}
@@ -94,6 +91,11 @@ export default function Register() {
             error={errorFor("lastNames")}
           />
           <FormField
+            name="documentNumber"
+            label={t("register.documentNumber")}
+            error={errorFor("documentNumber")}
+          />
+          <FormField
             name="birthDate"
             label={t("register.birthDate")}
             type="date"
@@ -101,13 +103,15 @@ export default function Register() {
             hint={t("register.birthDateHint")}
             error={errorFor("birthDate")}
           />
-          <FormField
-            name="email"
-            label={t("register.email")}
-            type="email"
-            autoComplete="email"
-            error={errorFor("email")}
-          />
+          <div className="sm:col-span-2">
+            <FormField
+              name="email"
+              label={t("register.email")}
+              type="email"
+              autoComplete="email"
+              error={errorFor("email")}
+            />
+          </div>
           <FormField
             name="password"
             label={t("register.password")}
@@ -123,7 +127,12 @@ export default function Register() {
             autoComplete="new-password"
             error={mismatch ? t("register.passwordMismatch") : undefined}
           />
-          <Button type="submit" size="lg" disabled={pending}>
+          <Button
+            type="submit"
+            size="lg"
+            className="sm:col-span-2"
+            disabled={pending}
+          >
             {pending ? t("register.submitting") : t("register.submit")}
           </Button>
         </FieldGroup>

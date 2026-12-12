@@ -19,8 +19,11 @@ export function AuthCard({
   description,
   errorMessage,
   footer,
+  wide = false,
   children,
 }: {
+  /** Leaves room for a two-column form. */
+  wide?: boolean;
   title: string;
   description: string;
   /** Error that is not tied to a particular field. */
@@ -36,7 +39,7 @@ export function AuthCard({
         <ArrowLeft data-icon="inline-start" />
         {t("common.backToStart")}
       </Button>
-      <Card className="w-full max-w-md">
+      <Card className={wide ? "w-full max-w-2xl" : "w-full max-w-md"}>
         <CardHeader>
           <CardTitle>
             <h1 className="text-2xl">{title}</h1>
