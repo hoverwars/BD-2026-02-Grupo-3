@@ -1,17 +1,7 @@
 # Running the frontend
 
 The frontend is a React Router (framework mode) single-page application built with Vite, located in
-`src/front`. Server-side rendering is disabled (`ssr: false`), so route modules use `clientLoader`, never `loader`.
-
-| Page              | Access                                   |
-|-------------------|------------------------------------------|
-| `/`               | Public landing page                      |
-| `/register`       | Create a client account                  |
-| `/login`          | Client login                             |
-| `/home`           | Logged-in clients only                   |
-| `/dev/components` | Component gallery, development only      |
-
-A logged-in client who opens `/`, `/register` or `/login` is sent to `/home`.
+`src/front`.
 
 ## Prerequisites
 
