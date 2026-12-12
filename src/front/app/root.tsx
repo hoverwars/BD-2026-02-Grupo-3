@@ -8,6 +8,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { Skeleton } from "~/components/ui/skeleton";
 import i18n from "./i18n";
 import "./app.css";
 
@@ -31,6 +32,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return <Outlet />;
+}
+
+// Shown while the first page loads, since there is no server-side rendering.
+export function HydrateFallback() {
+  return (
+    <main
+      className="flex min-h-screen items-center justify-center p-6"
+      aria-busy="true"
+      aria-label={i18n.t("common.loading")}
+    >
+      <Skeleton className="h-40 w-full max-w-md" />
+    </main>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

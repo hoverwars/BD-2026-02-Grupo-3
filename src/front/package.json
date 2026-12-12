@@ -5,7 +5,7 @@
   "scripts": {
     "build": "react-router build",
     "dev": "react-router dev",
-    "start": "react-router-serve ./build/server/index.js",
+    "start": "vite preview",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
@@ -13,11 +13,10 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.0",
     "@react-router/node": "^8.5.1",
-    "@react-router/serve": "^8.5.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "i18next": "^27.2.12",
     "date-fns": "^4.4.0",
+    "i18next": "^27.2.12",
     "isbot": "^5.1.36",
     "lucide-react": "^1.74.0",
     "next-themes": "^0.4.6",

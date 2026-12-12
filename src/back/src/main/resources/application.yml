@@ -16,3 +16,10 @@ spring:
 
 server:
   port: 8080
+  servlet:
+    session:
+      # The session id only travels in a cookie that scripts cannot read.
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax

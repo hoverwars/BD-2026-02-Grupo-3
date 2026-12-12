@@ -44,6 +44,11 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-mysql</artifactId>
         </dependency>
+        <!-- Password hashing only (BCrypt), without the Spring Security filter chain -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
         <!-- Swagger UI / OpenAPI docs (only activated when ENVIRONMENT=DEV) -->
         <dependency>
             <groupId>org.springdoc</groupId>
