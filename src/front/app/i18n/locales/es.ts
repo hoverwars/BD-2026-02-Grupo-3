@@ -93,6 +93,23 @@ export default {
     back: "Volver al inicio",
     route: "Ruta",
   },
+  luggage: {
+    title: "Equipaje",
+    item: "Maleta",
+    type: "Tipo de equipaje",
+    cabin: "Equipaje de cabina",
+    hold: "Equipaje de bodega",
+    weight: "Peso (kg)",
+    length: "Largo (cm)",
+    width: "Ancho (cm)",
+    height: "Altura (cm)",
+    add: "Añadir maleta",
+    remove: "Eliminar",
+    cabinLimits: "Máximo 10 kg y 55 × 35 × 25 cm.",
+    holdLimits: "Máximo 23 kg y 158 cm lineales.",
+    valid: "Equipaje válido.",
+    invalid: "El equipaje no cumple las restricciones.",
+  },
   // Keys are the error codes returned by the API.
   errors: {
     REQUIRED_FIELD: "Este campo es obligatorio.",
@@ -114,5 +131,6 @@ export default {
     SAME_AIRPORT: "El origen y el destino deben ser diferentes.",
     INVALID_FLIGHT_DATE: "Selecciona una fecha válida que no haya pasado.",
     INVALID_MAX_PRICE: "El precio máximo debe ser un entero positivo.",
+    INVALID_LUGGAGE: "Revisa el peso y las dimensiones del equipaje.",
   },
 } as const;

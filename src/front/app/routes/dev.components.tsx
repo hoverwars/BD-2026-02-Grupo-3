@@ -11,6 +11,12 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
+
+import {
+  LuggageFields,
+  type LuggageDraft,
+} from "~/components/luggage-fields";
+
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
@@ -140,6 +146,7 @@ const statusVariant = {
 
 export default function DevComponents() {
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [luggage, setLuggage] = useState<LuggageDraft[]>([]);
 
   return (
     <TooltipProvider>
@@ -186,7 +193,15 @@ export default function DevComponents() {
             </CardContent>
           </Card>
         </Section>
-
+        <Section
+            title="Equipaje"
+            description="Validación de maletas para el proceso de compra."
+        >
+          <LuggageFields
+              value={luggage}
+              onChange={setLuggage}
+          />
+        </Section>
         <Section title="Botones">
           <div className="flex flex-wrap items-center gap-3">
             <Button>Reservar vuelo</Button>
