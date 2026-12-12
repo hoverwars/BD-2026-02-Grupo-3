@@ -83,7 +83,7 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 
-export function loader() {
+export function clientLoader() {
   // Defense in depth: the route is not registered in production builds.
   if (!import.meta.env.DEV) {
     throw new Response("Not Found", { status: 404 });
