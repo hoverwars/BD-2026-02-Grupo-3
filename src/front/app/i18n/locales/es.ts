@@ -76,6 +76,23 @@ export default {
     unexpectedStatus: "Estado inesperado {{status}}",
     logout: "Cerrar sesión",
   },
+  flights: {
+    metaTitle: "Vuelos - Buscar vuelos",
+    title: "Encuentra tu próximo vuelo",
+    description: "Busca vuelos según tus preferencias.",
+    origin: "Origen",
+    destination: "Destino",
+    date: "Fecha de salida",
+    maxPrice: "Precio máximo (COP)",
+    optionalPrice: "Sin límite",
+    selectAirport: "Selecciona un aeropuerto",
+    search: "Buscar vuelos",
+    searching: "Buscando vuelos...",
+    results: "Vuelos encontrados",
+    empty: "No se encontraron vuelos con estos filtros.",
+    back: "Volver al inicio",
+    route: "Ruta",
+  },
   // Keys are the error codes returned by the API.
   errors: {
     REQUIRED_FIELD: "Este campo es obligatorio.",
@@ -93,5 +110,9 @@ export default {
     NOT_AUTHENTICATED: "Tu sesión expiró. Vuelve a iniciar sesión.",
     NETWORK: "No se pudo conectar con el servidor.",
     UNKNOWN: "Ocurrió un error inesperado.",
+    INVALID_AIRPORT: "Selecciona un aeropuerto válido.",
+    SAME_AIRPORT: "El origen y el destino deben ser diferentes.",
+    INVALID_FLIGHT_DATE: "Selecciona una fecha válida que no haya pasado.",
+    INVALID_MAX_PRICE: "El precio máximo debe ser un entero positivo.",
   },
 } as const;

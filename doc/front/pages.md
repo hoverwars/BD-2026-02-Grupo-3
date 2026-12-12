@@ -7,6 +7,7 @@
 | `/login`          | Client login                             |
 | `/home`           | Logged-in clients only                   |
 | `/dev/components` | Component gallery, development only      |
+| `/flights` | Logged-in clients only |
 
 A logged-in client who opens `/`, `/register` or `/login` is sent to `/home`.
 
