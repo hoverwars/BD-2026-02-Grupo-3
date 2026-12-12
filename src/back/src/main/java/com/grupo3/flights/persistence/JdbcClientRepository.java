@@ -9,11 +9,11 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-import com.grupo3.flights.model.Client;
-import com.grupo3.flights.model.ClientProfile;
+import com.grupo3.flights.model.ClientEntity;
+import com.grupo3.flights.model.ClientProfileEntity;
 
 @Repository
-public class JdbcClientRepository implements ClientRepository {
+public class JdbcClientRepository implements IClientRepository {
 
     private final JdbcClient jdbc;
 
@@ -22,14 +22,14 @@ public class JdbcClientRepository implements ClientRepository {
     }
 
     @Override
-    public Optional<Client> findByEmail(String email) {
+    public Optional<ClientEntity> findByEmail(String email) {
         return jdbc.sql("""
                 SELECT idCliente, fecha_nacimiento, correo, contrasena
                 FROM Cliente
                 WHERE correo = :email
                 """)
                 .param("email", email)
-                .query((rs, rowNum) -> new Client(
+                .query((rs, rowNum) -> new ClientEntity(
                         rs.getInt("idCliente"),
                         rs.getObject("fecha_nacimiento", LocalDate.class),
                         rs.getString("correo"),
@@ -38,7 +38,7 @@ public class JdbcClientRepository implements ClientRepository {
     }
 
     @Override
-    public Optional<ClientProfile> findProfileById(int clientId) {
+    public Optional<ClientProfileEntity> findProfileById(int clientId) {
         return jdbc.sql("""
                 SELECT Cliente.idCliente, Cliente.correo, Persona.nombres, Persona.apellidos
                 FROM Cliente
@@ -46,7 +46,7 @@ public class JdbcClientRepository implements ClientRepository {
                 WHERE Cliente.idCliente = :clientId
                 """)
                 .param("clientId", clientId)
-                .query((rs, rowNum) -> new ClientProfile(
+                .query((rs, rowNum) -> new ClientProfileEntity(
                         rs.getInt("idCliente"),
                         rs.getString("correo"),
                         rs.getString("nombres"),
@@ -55,7 +55,7 @@ public class JdbcClientRepository implements ClientRepository {
     }
 
     @Override
-    public int insert(Client client) {
+    public int insert(ClientEntity client) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.sql("""
                 INSERT INTO Cliente (fecha_nacimiento, correo, contrasena)

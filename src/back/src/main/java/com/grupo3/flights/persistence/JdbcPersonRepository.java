@@ -8,10 +8,10 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-import com.grupo3.flights.model.Person;
+import com.grupo3.flights.model.PersonEntity;
 
 @Repository
-public class JdbcPersonRepository implements PersonRepository {
+public class JdbcPersonRepository implements IPersonRepository {
 
     private final JdbcClient jdbc;
 
@@ -20,14 +20,14 @@ public class JdbcPersonRepository implements PersonRepository {
     }
 
     @Override
-    public Optional<Person> findByDocumentNumber(String documentNumber) {
+    public Optional<PersonEntity> findByDocumentNumber(String documentNumber) {
         return jdbc.sql("""
                 SELECT idPersona, documento, nombres, apellidos, client
                 FROM Persona
                 WHERE documento = :documentNumber
                 """)
                 .param("documentNumber", documentNumber)
-                .query((rs, rowNum) -> new Person(
+                .query((rs, rowNum) -> new PersonEntity(
                         rs.getInt("idPersona"),
                         rs.getString("documento"),
                         rs.getString("nombres"),
@@ -37,7 +37,7 @@ public class JdbcPersonRepository implements PersonRepository {
     }
 
     @Override
-    public int insert(Person person) {
+    public int insert(PersonEntity person) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.sql("""
                 INSERT INTO Persona (documento, nombres, apellidos, client)

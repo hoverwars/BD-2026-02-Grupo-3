@@ -26,14 +26,16 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import com.grupo3.flights.model.Client;
+import com.grupo3.flights.model.ClientEntity;
 import com.grupo3.flights.model.ClientProfile;
-import com.grupo3.flights.model.Person;
-import com.grupo3.flights.persistence.ClientRepository;
-import com.grupo3.flights.persistence.PersonRepository;
+import com.grupo3.flights.model.ClientProfileEntity;
+import com.grupo3.flights.model.ClientRegistration;
+import com.grupo3.flights.model.PersonEntity;
+import com.grupo3.flights.persistence.IClientRepository;
+import com.grupo3.flights.persistence.IPersonRepository;
 
 @ExtendWith(MockitoExtension.class)
-class DefaultClientServiceTest {
+class ClientServiceTest {
 
     /** Today is 2026-06-15 for every test. */
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
@@ -42,16 +44,16 @@ class DefaultClientServiceTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     @Mock
-    private ClientRepository clients;
+    private IClientRepository clients;
 
     @Mock
-    private PersonRepository persons;
+    private IPersonRepository persons;
 
-    private ClientService service;
+    private IClientService service;
 
     @BeforeEach
     void setUp() {
-        service = new DefaultClientService(clients, persons, encoder, CLOCK);
+        service = new ClientService(clients, persons, encoder, CLOCK);
     }
 
     private static ClientRegistration registration(String email, String password, LocalDate birthDate) {
@@ -82,12 +84,12 @@ class DefaultClientServiceTest {
                 " CC-1 ", " Ana ", " Gómez ", ADULT, "  Ana@Example.COM ", "s3cret-password"));
 
         assertThat(profile).isEqualTo(new ClientProfile(7, "ana@example.com", "Ana", "Gómez"));
-        ArgumentCaptor<Client> client = ArgumentCaptor.forClass(Client.class);
+        ArgumentCaptor<ClientEntity> client = ArgumentCaptor.forClass(ClientEntity.class);
         verify(clients).insert(client.capture());
         assertThat(client.getValue().email()).isEqualTo("ana@example.com");
         assertThat(client.getValue().passwordHash()).isNotEqualTo("s3cret-password");
         assertThat(encoder.matches("s3cret-password", client.getValue().passwordHash())).isTrue();
-        verify(persons).insert(new Person(null, "CC-1", "Ana", "Gómez", 7));
+        verify(persons).insert(new PersonEntity(null, "CC-1", "Ana", "Gómez", 7));
     }
 
     @ParameterizedTest
@@ -150,7 +152,7 @@ class DefaultClientServiceTest {
     @Test
     void registerRejectsAnEmailAlreadyUsed() {
         when(clients.findByEmail("ana@example.com"))
-                .thenReturn(Optional.of(new Client(1, ADULT, "ana@example.com", "hash")));
+                .thenReturn(Optional.of(new ClientEntity(1, ADULT, "ana@example.com", "hash")));
 
         assertRegistrationRejected(validRegistration(), ErrorCode.EMAIL_ALREADY_USED, "email");
     }
@@ -165,7 +167,7 @@ class DefaultClientServiceTest {
     @Test
     void registerLinksAKnownPersonWithMatchingNames() {
         when(persons.findByDocumentNumber("CC-1"))
-                .thenReturn(Optional.of(new Person(3, "CC-1", "ANA", "gómez", null)));
+                .thenReturn(Optional.of(new PersonEntity(3, "CC-1", "ANA", "gómez", null)));
         when(clients.insert(any())).thenReturn(7);
         when(persons.linkClient(3, 7)).thenReturn(true);
 
@@ -178,7 +180,7 @@ class DefaultClientServiceTest {
     @Test
     void registerRejectsAKnownPersonWithOtherNames() {
         when(persons.findByDocumentNumber("CC-1"))
-                .thenReturn(Optional.of(new Person(3, "CC-1", "Luis", "Rojas", null)));
+                .thenReturn(Optional.of(new PersonEntity(3, "CC-1", "Luis", "Rojas", null)));
 
         assertRegistrationRejected(validRegistration(), ErrorCode.DOCUMENT_ALREADY_USED, "documentNumber");
         verify(persons, never()).linkClient(anyInt(), anyInt());
@@ -187,7 +189,7 @@ class DefaultClientServiceTest {
     @Test
     void registerRejectsAPersonWhoAlreadyHasAnAccount() {
         when(persons.findByDocumentNumber("CC-1"))
-                .thenReturn(Optional.of(new Person(3, "CC-1", "Ana", "Gómez", 1)));
+                .thenReturn(Optional.of(new PersonEntity(3, "CC-1", "Ana", "Gómez", 1)));
 
         assertRegistrationRejected(validRegistration(), ErrorCode.DOCUMENT_ALREADY_USED, "documentNumber");
     }
@@ -196,8 +198,9 @@ class DefaultClientServiceTest {
     void loginReturnsTheProfile() {
         ClientProfile profile = new ClientProfile(7, "ana@example.com", "Ana", "Gómez");
         when(clients.findByEmail("ana@example.com")).thenReturn(Optional.of(
-                new Client(7, ADULT, "ana@example.com", encoder.encode("s3cret-password"))));
-        when(clients.findProfileById(7)).thenReturn(Optional.of(profile));
+                new ClientEntity(7, ADULT, "ana@example.com", encoder.encode("s3cret-password"))));
+        when(clients.findProfileById(7)).thenReturn(
+                Optional.of(new ClientProfileEntity(7, "ana@example.com", "Ana", "Gómez")));
 
         assertThat(service.login(" ANA@example.com ", "s3cret-password")).isEqualTo(profile);
     }
@@ -205,7 +208,7 @@ class DefaultClientServiceTest {
     @Test
     void loginGivesTheSameErrorForAWrongPasswordAndAnUnknownEmail() {
         when(clients.findByEmail("ana@example.com")).thenReturn(Optional.of(
-                new Client(7, ADULT, "ana@example.com", encoder.encode("s3cret-password"))));
+                new ClientEntity(7, ADULT, "ana@example.com", encoder.encode("s3cret-password"))));
         when(clients.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
 
         assertRejected(() -> service.login("ana@example.com", "wrong-password"),

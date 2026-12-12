@@ -6,5 +6,5 @@ package com.grupo3.flights.model;
  * @param id       null until the person is stored
  * @param clientId null when the person has no client account
  */
-public record Person(Integer id, String documentNumber, String firstNames, String lastNames, Integer clientId) {
+public record PersonEntity(Integer id, String documentNumber, String firstNames, String lastNames, Integer clientId) {
 }

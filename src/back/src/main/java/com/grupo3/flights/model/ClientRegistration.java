@@ -1,4 +1,4 @@
-package com.grupo3.flights.service;
+package com.grupo3.flights.model;
 
 import java.time.LocalDate;
 

@@ -7,5 +7,5 @@ import java.time.LocalDate;
  *
  * @param id null until the client is stored
  */
-public record Client(Integer id, LocalDate birthDate, String email, String passwordHash) {
+public record ClientEntity(Integer id, LocalDate birthDate, String email, String passwordHash) {
 }

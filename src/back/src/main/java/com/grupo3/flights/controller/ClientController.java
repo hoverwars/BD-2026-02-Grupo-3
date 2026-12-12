@@ -12,8 +12,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.grupo3.flights.model.ClientProfile;
-import com.grupo3.flights.service.ClientRegistration;
-import com.grupo3.flights.service.ClientService;
+import com.grupo3.flights.model.ClientRegistration;
+import com.grupo3.flights.model.LoginRequest;
+import com.grupo3.flights.service.IClientService;
 
 /** Client accounts. The logged-in client is remembered in the HTTP session. */
 @RestController
@@ -22,9 +23,9 @@ public class ClientController {
 
     private static final String CLIENT_ID = "clientId";
 
-    private final ClientService clientService;
+    private final IClientService clientService;
 
-    public ClientController(ClientService clientService) {
+    public ClientController(IClientService clientService) {
         this.clientService = clientService;
     }
 

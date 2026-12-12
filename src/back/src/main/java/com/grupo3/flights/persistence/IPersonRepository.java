@@ -2,14 +2,14 @@ package com.grupo3.flights.persistence;
 
 import java.util.Optional;
 
-import com.grupo3.flights.model.Person;
+import com.grupo3.flights.model.PersonEntity;
 
-public interface PersonRepository {
+public interface IPersonRepository {
 
-    Optional<Person> findByDocumentNumber(String documentNumber);
+    Optional<PersonEntity> findByDocumentNumber(String documentNumber);
 
     /** Stores a new person and returns the generated id. */
-    int insert(Person person);
+    int insert(PersonEntity person);
 
     /**
      * Attaches a client account to an existing person.

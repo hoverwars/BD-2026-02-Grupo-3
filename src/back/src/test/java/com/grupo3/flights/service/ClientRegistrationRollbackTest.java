@@ -15,21 +15,22 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.grupo3.flights.db.EmbeddedDatabaseConfig;
-import com.grupo3.flights.persistence.ClientRepository;
-import com.grupo3.flights.persistence.PersonRepository;
+import com.grupo3.flights.model.ClientRegistration;
+import com.grupo3.flights.persistence.IClientRepository;
+import com.grupo3.flights.persistence.IPersonRepository;
 
 @SpringBootTest
 @Import(EmbeddedDatabaseConfig.class)
 class ClientRegistrationRollbackTest {
 
     @Autowired
-    private ClientService service;
+    private IClientService service;
 
     @Autowired
-    private ClientRepository clients;
+    private IClientRepository clients;
 
     @MockitoBean
-    private PersonRepository persons;
+    private IPersonRepository persons;
 
     @Test
     void noClientIsKeptWhenThePersonCannotBeStored() {

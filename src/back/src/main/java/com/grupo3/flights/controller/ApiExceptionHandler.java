@@ -6,6 +6,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.grupo3.flights.model.ApiError;
 import com.grupo3.flights.service.BusinessException;
 
 @RestControllerAdvice
