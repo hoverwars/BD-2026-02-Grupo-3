@@ -23,16 +23,16 @@ public class EmbeddedDatabaseConfig {
     DB embeddedDatabase() throws ManagedProcessException {
         DBConfigurationBuilder config = DBConfigurationBuilder.newBuilder();
         config.setPort(0); // pick a free port
+        config.setSecurityDisabled(false); // CREATE EVENT is refused without grant tables
         DB db = DB.newEmbeddedDB(config.build());
         db.start();
-        db.createDB(DATABASE);
         return db;
     }
 
     @Bean
     DataSource dataSource(DB db) {
         return DataSourceBuilder.create()
-                .url("jdbc:mysql://localhost:" + db.getConfiguration().getPort() + "/" + DATABASE)
+                .url("jdbc:mysql://localhost:" + db.getConfiguration().getPort() + "/" + DATABASE + "?createDatabaseIfNotExist=true")
                 .username("root")
                 .password("")
                 .build();
