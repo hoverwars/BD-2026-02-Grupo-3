@@ -22,6 +22,10 @@ environment variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
 (defaults: `localhost:3306`, database `aviacion`, user `flights`, password `flights`).
 The schema is managed by Flyway migrations in `src/back/src/main/resources/db/migration`, applied at startup.
 
+The code is layered as `controller` → `service` → `persistence`; business rules live in the services.
+Services and repositories sit behind interfaces and are injected through constructors.
+Client accounts are served under `/api/clients` (see [doc/dev/run_back.md](doc/dev/run_back.md#client-accounts)).
+
 **Run it** (requires JDK 25 only; Maven is provided by the Maven Wrapper):
 
 ```bash
@@ -37,8 +41,10 @@ The API is served on `http://localhost:8080`. See [doc/dev/run_back.md](doc/dev/
 
 ### Frontend
 
-The frontend lives in `src/front` and is a React Router (framework mode) app built with Vite and TypeScript.
-Styling is done with Tailwind CSS and shadcn/ui components (neutral theme).
+The frontend lives in `src/front` and is a React Router (framework mode) single-page app, without
+server-side rendering, built with Vite and TypeScript.
+Styling is done with Tailwind CSS and shadcn/ui components, themed in `app/app.css`.
+The interface is in Spanish; every text lives in `app/i18n/locales/es.ts`.
 In development, the Vite dev server proxies `/api/*` requests to the backend (`http://localhost:8080`),
 so the frontend only ever calls its own origin (in production, front and back share the same server).
 

@@ -55,6 +55,28 @@ Quick check:
 curl http://localhost:8080/api/hello
 ```
 
+## Client accounts
+
+Only clients can log in. The logged-in client is kept in an HTTP session (`JSESSIONID` cookie, HttpOnly);
+restarting the backend ends every session.
+
+| Route                      | Effect                                                   |
+|----------------------------|----------------------------------------------------------|
+| `POST /api/clients`        | Creates an account and logs in                           |
+| `POST /api/clients/login`  | Logs in                                                  |
+| `POST /api/clients/logout` | Logs out                                                 |
+| `GET /api/clients/me`      | Returns the logged-in client, or `401`                   |
+
+Errors are returned as `{"code": "...", "field": "..."}`. The frontend translates the code.
+
+Sign-up rules (`DefaultClientService`):
+
+- At least 18 years old.
+- Password of 8 characters minimum and 72 bytes maximum (BCrypt limit), stored hashed.
+- Email unique, stored in lower case.
+- A document number already in `Persona` (a pilot, for instance) gets an account only if the names match
+  and that person has none yet.
+
 ## Swagger (development only)
 
 Swagger UI is enabled **only** when the environment variable `ENVIRONMENT` is set to `DEV`.

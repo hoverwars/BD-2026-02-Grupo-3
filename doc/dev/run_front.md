@@ -1,6 +1,17 @@
 # Running the frontend
 
-The frontend is a React Router (framework mode) application built with Vite, located in `src/front`.
+The frontend is a React Router (framework mode) single-page application built with Vite, located in
+`src/front`. Server-side rendering is disabled (`ssr: false`), so route modules use `clientLoader`, never `loader`.
+
+| Page              | Access                                   |
+|-------------------|------------------------------------------|
+| `/`               | Public landing page                      |
+| `/register`       | Create a client account                  |
+| `/login`          | Client login                             |
+| `/home`           | Logged-in clients only                   |
+| `/dev/components` | Component gallery, development only      |
+
+A logged-in client who opens `/`, `/register` or `/login` is sent to `/home`.
 
 ## Prerequisites
 
@@ -50,8 +61,8 @@ $env:API_URL = "http://localhost:9090"
 npm run dev
 ```
 
-To see the Hello world page working, start the backend first (see [run_back.md](run_back.md)).
-If the backend is not running, the page displays an error message.
+Start the backend first (see [run_back.md](run_back.md)): without it, the public pages display but
+accounts cannot be created or used.
 
 ## Other commands
 
@@ -59,7 +70,10 @@ If the backend is not running, the page displays an error message.
 |---------------------|------------------------------------------|
 | `npm run typecheck` | Generate route types and run TypeScript  |
 | `npm run build`     | Create a production build in `build/`    |
-| `npm run start`     | Serve the production build               |
+| `npm run start`     | Preview the production build locally     |
+
+The production build is static (`build/client/`). The server hosting it must answer unknown paths with
+`index.html` and forward `/api/*` to the backend.
 
 ## Adding shadcn/ui components
 
