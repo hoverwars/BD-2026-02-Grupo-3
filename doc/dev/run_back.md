@@ -14,6 +14,30 @@ Check your installation:
 java -version
 ```
 
+## Database
+
+The backend needs a MySQL 8+ server. Create the database and user matching the defaults of `application.yml`:
+
+```sql
+CREATE DATABASE aviacion;
+CREATE USER 'flights'@'%' IDENTIFIED BY 'flights';
+GRANT ALL PRIVILEGES ON aviacion.* TO 'flights'@'%';
+```
+
+Override the defaults with environment variables:
+
+| Variable      | Default     |
+|---------------|-------------|
+| `DB_HOST`     | `localhost` |
+| `DB_PORT`     | `3306`      |
+| `DB_NAME`     | `aviacion`  |
+| `DB_USER`     | `flights`   |
+| `DB_PASSWORD` | `flights`   |
+
+The schema is created by Flyway at startup from `src/back/src/main/resources/db/migration/V<n>__<description>.sql`.
+To change the schema, add a new migration file; never edit one that has already been applied.
+Queries are written by hand with Spring's `JdbcClient` (no ORM).
+
 ## Start the application
 
 ```bash
@@ -55,6 +79,8 @@ Then open:
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
 ## Run the tests
+
+Tests start an embedded MariaDB (MySQL-compatible, via MariaDB4j) on a free port and apply the Flyway migrations on it. No Docker or local MySQL is needed; the MariaDB binaries are downloaded from Maven on first use.
 
 ```bash
 cd src/back

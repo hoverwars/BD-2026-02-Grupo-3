@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { Palette } from "lucide-react";
 
 import type { Route } from "./+types/home";
+import { Button } from "~/components/ui/button";
 import {
   Card,
   CardContent,
@@ -33,7 +36,7 @@ export default function Home() {
 
     fetch("/api/hello", { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error(`Unexpected status ${res.status}`);
+        if (!res.ok) throw new Error(`Estado inesperado ${res.status}`);
         return res.json() as Promise<HelloResponse>;
       })
       .then((data) => setState({ status: "success", message: data.message }))
@@ -71,6 +74,17 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      {import.meta.env.DEV && (
+        <Button
+          variant="dark"
+          nativeButton={false}
+          render={<Link to="/dev/components" />}
+          className="fixed right-6 bottom-6 shadow-lg"
+        >
+          <Palette data-icon="inline-start" />
+          Componentes (dev)
+        </Button>
+      )}
     </main>
   );
 }
