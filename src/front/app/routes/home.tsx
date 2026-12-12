@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { Palette } from "lucide-react";
 
 import type { Route } from "./+types/home";
+import { Button } from "~/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,8 +14,8 @@ import {
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Flights - Hello world" },
-    { name: "description", content: "Flight reservations application" },
+    { title: "Vuelos - Hola mundo" },
+    { name: "description", content: "Aplicación de reserva de vuelos" },
   ];
 }
 
@@ -30,7 +33,7 @@ export default function Home() {
 
     fetch("/api/hello", { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error(`Unexpected status ${res.status}`);
+        if (!res.ok) throw new Error(`Estado inesperado ${res.status}`);
         return res.json() as Promise<HelloResponse>;
       })
       .then((data) => setState({ status: "success", message: data.message }))
@@ -38,7 +41,7 @@ export default function Home() {
         if (controller.signal.aborted) return;
         setState({
           status: "error",
-          error: err instanceof Error ? err.message : "Unknown error",
+          error: err instanceof Error ? err.message : "Error desconocido",
         });
       });
 
@@ -49,25 +52,36 @@ export default function Home() {
     <main className="flex min-h-screen items-center justify-center p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Hello world</CardTitle>
+          <CardTitle>Hola mundo</CardTitle>
           <CardDescription>
-            Response from <code>GET /api/hello</code>
+            Respuesta de <code>GET /api/hello</code>
           </CardDescription>
         </CardHeader>
         <CardContent>
           {state.status === "loading" && (
-            <p className="text-muted-foreground">Loading...</p>
+            <p className="text-muted-foreground">Cargando...</p>
           )}
           {state.status === "success" && (
             <p className="text-lg font-medium">{state.message}</p>
           )}
           {state.status === "error" && (
             <p className="text-destructive">
-              Could not reach the API: {state.error}
+              No se pudo contactar con la API: {state.error}
             </p>
           )}
         </CardContent>
       </Card>
+      {import.meta.env.DEV && (
+        <Button
+          variant="dark"
+          nativeButton={false}
+          render={<Link to="/dev/components" />}
+          className="fixed right-6 bottom-6 shadow-lg"
+        >
+          <Palette data-icon="inline-start" />
+          Componentes (dev)
+        </Button>
+      )}
     </main>
   );
 }
