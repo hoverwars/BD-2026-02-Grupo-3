@@ -107,10 +107,7 @@ export default function Home() {
         <LogOut data-icon="inline-start" />
         {t("home.logout")}
       </Button>
-      <Button variant="outline" onClick={logout}>
-        <LogOut data-icon="inline-start" />
-        {t("home.logout")}
-      </Button>
+
       {logoutFailed && (
         <p role="alert" className="text-destructive text-sm">
           {t("errors.UNKNOWN")}
