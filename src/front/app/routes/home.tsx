@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { LogOut } from "lucide-react";
 
 import type { Route } from "./+types/home";
@@ -95,10 +95,19 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      <Button
+          size="lg"
+          nativeButton={false}
+          render={<Link to="/flights" />}
+      >
+        {t("flights.search")}
+      </Button>
+
       <Button variant="outline" onClick={logout}>
         <LogOut data-icon="inline-start" />
         {t("home.logout")}
       </Button>
+
       {logoutFailed && (
         <p role="alert" className="text-destructive text-sm">
           {t("errors.UNKNOWN")}
