@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { Plane, Search } from "lucide-react";
 
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import {
@@ -30,6 +31,7 @@ type Flight = {
     routeNumber: string;
     date: string;
     departureTime: string;
+    scheduledDepartureTime: string;
     arrivalTime: string;
     price: number;
     status: string;
@@ -39,6 +41,9 @@ type Flight = {
     destinationCode: string;
     destinationCity: string;
 };
+
+// Flight status as stored in the database
+const DELAYED = "Retrasado";
 
 export function meta() {
     return [{ title: i18n.t("flights.metaTitle") }];
@@ -269,19 +274,34 @@ export default function Flights() {
                             className="flex flex-wrap items-center
                          justify-between gap-6"
                         >
-                            <div className="flex items-center gap-6">
+                            <div className="flex items-start gap-6">
 
                                 <div>
                                     <p className="font-heading text-3xl font-bold">
                                         {flight.originCode}
                                     </p>
                                     <p>{flight.originCity}</p>
-                                    <p className="text-muted-foreground">
-                                        {flight.departureTime.slice(0, 5)}
-                                    </p>
+                                    {flight.status === DELAYED ? (
+                                        <dl className="text-sm">
+                                            <div className="flex gap-1 text-muted-foreground">
+                                                <dt>{t("flights.scheduledDeparture")}:</dt>
+                                                <dd className="line-through">
+                                                    {flight.scheduledDepartureTime.slice(0, 5)}
+                                                </dd>
+                                            </div>
+                                            <div className="flex gap-1 font-semibold">
+                                                <dt>{t("flights.actualDeparture")}:</dt>
+                                                <dd>{flight.departureTime.slice(0, 5)}</dd>
+                                            </div>
+                                        </dl>
+                                    ) : (
+                                        <p className="text-muted-foreground">
+                                            {flight.departureTime.slice(0, 5)}
+                                        </p>
+                                    )}
                                 </div>
 
-                                <Plane className="size-6 text-primary" />
+                                <Plane className="mt-1.5 size-6 text-primary" />
 
                                 <div>
                                     <p className="font-heading text-3xl font-bold">
@@ -299,9 +319,11 @@ export default function Flights() {
                                 <p className="font-heading text-2xl font-bold">
                                     {formatCOP(flight.price)}
                                 </p>
-                                <p className="text-muted-foreground text-sm">
+                                <Badge
+                                    variant={flight.status === DELAYED ? "warning" : "outline"}
+                                >
                                     {flight.status}
-                                </p>
+                                </Badge>
                             </div>
 
                         </CardContent>

@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.grupo3.flights.model.FlightSearchCriteria;
-import com.grupo3.flights.model.FlightSearchResult;
 import com.grupo3.flights.persistence.IFlightRepository;
 
 /**
@@ -112,8 +111,11 @@ class FlightDelayTest {
 
         assertThat(flightRepository.search((FlightSearchCriteria) flight[1]))
                 .filteredOn(result -> result.id() == (int) flight[0])
-                .extracting(FlightSearchResult::status)
-                .containsExactly("Retrasado");
+                .singleElement()
+                .satisfies(result -> {
+                    assertThat(result.status()).isEqualTo("Retrasado");
+                    assertThat(result.departureTime()).isAfter(result.scheduledDepartureTime());
+                });
     }
 
     @Test

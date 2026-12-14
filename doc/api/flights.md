@@ -31,6 +31,7 @@ Example:
 - Maximum price must be a positive integer when provided.
 - Only scheduled (`Programado`) and delayed (`Retrasado`) flights are returned.
 - `departureTime` and `arrivalTime` are the actual times, delay included.
+- `scheduledDepartureTime` is the departure time planned by the route.
 - Results are ordered by ascending price and flight identifier.
 - A search without matching flights returns an empty list.
 
