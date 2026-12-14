@@ -88,11 +88,11 @@ export default {
     selectAirport: "Selecciona un aeropuerto",
     search: "Buscar vuelos",
     searching: "Buscando vuelos...",
+    buy: "Comprar",
     results: "Vuelos encontrados",
     empty: "No se encontraron vuelos con estos filtros.",
     back: "Volver al inicio",
     route: "Ruta",
-    buy: "Comprar",
   },
   checkout: {
     metaTitle: "Vuelos - Comprar vuelo",

@@ -12,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
     CardDescription,
+    CardFooter,
 } from "~/components/ui/card";
 
 import { api, ApiError } from "~/lib/api";
@@ -302,16 +303,18 @@ export default function Flights() {
                                 <p className="text-muted-foreground text-sm">
                                     {flight.status}
                                 </p>
-                                <Button
-                                    className="mt-2"
-                                    nativeButton={false}
-                                    render={<Link to={`/checkout/${flight.id}`} />}
-                                >
-                                    {t("flights.buy")}
-                                </Button>
                             </div>
 
                         </CardContent>
+
+                        <CardFooter className="justify-end">
+                            <Button
+                                nativeButton={false}
+                                render={<Link to={`/checkout/${flight.id}`} />}
+                            >
+                                {t("flights.buy")}
+                            </Button>
+                        </CardFooter>
                     </Card>
                 ))}
             </section>
