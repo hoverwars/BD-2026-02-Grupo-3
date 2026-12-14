@@ -37,7 +37,7 @@ Example:
 
 Flight searches use hand-written SQL through Spring JdbcClient.
 
-Migration V7 adds composite indexes for airport pairs and flight search filters.
+Migration V5 adds composite indexes for airport pairs and flight search filters.
 
 ## Responses
 
