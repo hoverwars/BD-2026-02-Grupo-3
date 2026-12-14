@@ -17,6 +17,9 @@ public class ApiExceptionHandler {
         HttpStatus status = switch (e.code()) {
             case EMAIL_ALREADY_USED, DOCUMENT_ALREADY_USED -> HttpStatus.CONFLICT;
             case INVALID_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
+            case PAYMENT_DECLINED -> HttpStatus.PAYMENT_REQUIRED;
+            case FLIGHT_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case FLIGHT_NOT_AVAILABLE, FLIGHT_FULL -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status).body(new ApiError(e.code().name(), e.field()));

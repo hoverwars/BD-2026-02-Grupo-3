@@ -9,6 +9,8 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 
 import com.grupo3.flights.model.Airport;
+import com.grupo3.flights.model.FlightDetails;
+import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
 import com.grupo3.flights.model.FlightSearchResult;
 import com.grupo3.flights.persistence.IFlightRepository;
@@ -30,6 +32,19 @@ public class FlightService implements IFlightService {
     @Override
     public List<Airport> findAirports() {
         return flights.findAirports();
+    }
+
+    @Override
+    public FlightDetails findById(int flightId) {
+        return flights.findById(flightId)
+                .map(FlightService::toDetails)
+                .orElseThrow(() -> new BusinessException(ErrorCode.FLIGHT_NOT_FOUND));
+    }
+
+    private static FlightDetails toDetails(FlightDetailsEntity entity) {
+        return new FlightDetails(entity.id(), entity.routeNumber(), entity.date(), entity.departureTime(),
+                entity.arrivalTime(), entity.price(), entity.status(), entity.company(), entity.originCode(),
+                entity.originCity(), entity.destinationCode(), entity.destinationCity());
     }
 
     @Override

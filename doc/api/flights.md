@@ -23,6 +23,13 @@ Example:
 
 `GET /api/flights?origin=BOG&destination=MDE&date=2026-12-20&maxPrice=400000`
 
+## One flight
+
+`GET /api/flights/{flightId}`
+
+Returns the flight shown on the checkout page, or `404` with `FLIGHT_NOT_FOUND`.
+Buying it is described in [purchases.md](purchases.md).
+
 ## Business rules
 
 - Both airports must exist.
