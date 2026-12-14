@@ -68,7 +68,7 @@ public class JdbcFlightRepository
                 WHERE r.aeropuertaSalida = :origin
                     AND r.aeropuertaLlegada = :destination
                     AND v.fecha = :date
-                    AND v.estado = 'Programado'
+                    AND v.estado IN ('Programado', 'Retrasado')
                 """;
 
         if (criteria.maxPrice() != null) {
