@@ -13,7 +13,7 @@ All measurements must be positive. Weight is expressed in kilograms and dimensio
 
 ## Database constraints
 
-Migration `V9__luggage_constraints.sql` adds:
+Migration `V7__luggage_constraints.sql` adds:
 
 - `chk_maleta_tipo`
 - `chk_maleta_medidas_positivas`
