@@ -98,6 +98,10 @@ export default {
     actualDeparture: "Salida actual",
     scheduledArrival: "Llegada prevista",
     actualArrival: "Llegada actual",
+    direct: "Directo",
+    stops_one: "{{count}} escala",
+    stops_other: "{{count}} escalas",
+    layover: "Escala en {{city}}",
   },
   checkout: {
     metaTitle: "Vuelos - Comprar vuelo",
@@ -142,6 +146,8 @@ export default {
     delayed:
       "Retrasado: salida antes {{scheduledDeparture}}, ahora {{departure}}; llegada antes {{scheduledArrival}}, ahora {{arrival}}",
     itinerary: "Itinerario",
+    via: "con escala en {{cities}}",
+    flightOf: "Vuelo {{number}} de {{total}}",
     boarding: "Embarque",
     departure: "Salida",
     arrival: "Llegada",
@@ -209,6 +215,8 @@ export default {
     FLIGHT_NOT_FOUND: "Este vuelo no existe.",
     FLIGHT_NOT_AVAILABLE: "Este vuelo ya no está a la venta.",
     FLIGHT_FULL: "No quedan asientos en este vuelo.",
+    INVALID_ITINERARY:
+      "Este trayecto ya no permite la conexión. Busca de nuevo.",
     TICKET_NOT_FOUND: "Este boleto no existe o ya fue cancelado.",
     TICKET_NOT_CANCELLABLE: "El vuelo ya salió y no se puede cancelar.",
   },

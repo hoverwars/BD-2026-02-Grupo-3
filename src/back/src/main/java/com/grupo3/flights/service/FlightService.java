@@ -1,10 +1,15 @@
 package com.grupo3.flights.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -12,7 +17,7 @@ import com.grupo3.flights.model.Airport;
 import com.grupo3.flights.model.FlightDetails;
 import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
-import com.grupo3.flights.model.FlightSearchResult;
+import com.grupo3.flights.model.Itinerary;
 import com.grupo3.flights.persistence.IFlightRepository;
 
 @Service
@@ -35,10 +40,27 @@ public class FlightService implements IFlightService {
     }
 
     @Override
-    public FlightDetails findById(int flightId) {
-        return flights.findById(flightId)
-                .map(FlightService::toDetails)
-                .orElseThrow(() -> new BusinessException(ErrorCode.FLIGHT_NOT_FOUND));
+    public Itinerary findItinerary(List<Integer> flightIds) {
+        ItineraryValidator.validateFlightIds(flightIds, "flights");
+        Map<Integer, FlightDetails> found = findFlights(flightIds);
+        List<FlightDetails> legs = flightIds.stream()
+                .map(id -> Optional.ofNullable(found.get(id))
+                        .orElseThrow(() -> new BusinessException(ErrorCode.FLIGHT_NOT_FOUND)))
+                .toList();
+        ItineraryValidator.validateConnections(legs);
+        return toItinerary(legs);
+    }
+
+    private Map<Integer, FlightDetails> findFlights(Collection<Integer> flightIds) {
+        return flights.findByIds(flightIds).stream()
+                .collect(Collectors.toMap(FlightDetailsEntity::id, FlightService::toDetails));
+    }
+
+    private static Itinerary toItinerary(List<FlightDetails> legs) {
+        BigDecimal price = legs.stream()
+                .map(FlightDetails::price)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new Itinerary(legs, price);
     }
 
     private static FlightDetails toDetails(FlightDetailsEntity entity) {
@@ -48,7 +70,7 @@ public class FlightService implements IFlightService {
     }
 
     @Override
-    public List<FlightSearchResult> search(
+    public List<Itinerary> search(
             String origin,
             String destination,
             String date,
@@ -73,12 +95,23 @@ public class FlightService implements IFlightService {
         validateAirport(
                 airports, destination, "destination");
 
-        return flights.search(
+        List<List<Integer>> itineraries = flights.searchItineraries(
                 new FlightSearchCriteria(
                         origin,
                         destination,
                         flightDate,
-                        price));
+                        price),
+                ItineraryValidator.MIN_LAYOVER);
+        if (itineraries.isEmpty()) {
+            return List.of();
+        }
+
+        // Journeys share flights: each one is read once.
+        Map<Integer, FlightDetails> found = findFlights(
+                itineraries.stream().flatMap(List::stream).collect(Collectors.toSet()));
+        return itineraries.stream()
+                .map(ids -> toItinerary(ids.stream().map(found::get).toList()))
+                .toList();
     }
 
     private String normalizeAirport(

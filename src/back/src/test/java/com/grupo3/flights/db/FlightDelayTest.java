@@ -2,6 +2,7 @@ package com.grupo3.flights.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -109,17 +110,14 @@ class FlightDelayTest {
                 })
                 .single();
 
-        assertThat(flightRepository.search((FlightSearchCriteria) flight[1]))
-                .filteredOn(result -> result.id() == (int) flight[0])
-                .singleElement()
-                .satisfies(result -> {
-                    assertThat(result.status()).isEqualTo("Retrasado");
-                    assertThat(result.departureTime()).isAfter(result.scheduledDepartureTime());
-                    assertThat(result.arrivalTime()).isAfter(result.scheduledArrivalTime());
-                });
+        int flightId = (int) flight[0];
+        assertThat(flightRepository.searchItineraries((FlightSearchCriteria) flight[1], Duration.ofMinutes(45)))
+                .contains(List.of(flightId));
 
-        assertThat(flightRepository.findById((int) flight[0]))
-                .hasValueSatisfying(details -> {
+        assertThat(flightRepository.findByIds(List.of(flightId)))
+                .singleElement()
+                .satisfies(details -> {
+                    assertThat(details.status()).isEqualTo("Retrasado");
                     assertThat(details.departureTime()).isAfter(details.scheduledDepartureTime());
                     assertThat(details.arrivalTime()).isAfter(details.scheduledArrivalTime());
                 });

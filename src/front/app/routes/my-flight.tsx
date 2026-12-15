@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLoaderData, useNavigate } from "react-router";
 import {
@@ -6,7 +7,6 @@ import {
   Backpack,
   DoorOpen,
   Luggage as SuitcaseIcon,
-  Plane,
   PlaneLanding,
   PlaneTakeoff,
   Star,
@@ -17,6 +17,8 @@ import {
 import type { Route } from "./+types/my-flight";
 import { FlightStatusBadge } from "~/components/flight-status-badge";
 import { FlightTime } from "~/components/flight-time";
+import { Layover } from "~/components/layover";
+import { RouteLine } from "~/components/route-line";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
@@ -32,15 +34,18 @@ import {
 import i18n from "~/i18n";
 import { api } from "~/lib/api";
 import {
+  airportCodes,
   formatDate,
   formatDuration,
   gateCode,
   isDelayed,
   loadClientFlights,
   type ClientFlight,
+  type ClientTicket,
   type Luggage,
   type Stop,
 } from "~/lib/client-flights";
+import { journeyStatus } from "~/lib/flights";
 import { formatCOP } from "~/lib/format";
 import { useApiForm } from "~/lib/use-api-form";
 
@@ -49,75 +54,61 @@ export function meta() {
 }
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
-  // Looked up among the client's own flights, so another client's ticket is never shown.
+  // Looked up among the client's own tickets, so another client's ticket is never shown.
   const { upcoming, past } = await loadClientFlights();
-  const ofTicket = (flight: ClientFlight) => String(flight.ticketId) === params.ticketId;
+  const ofUrl = (ticket: ClientTicket) => String(ticket.ticketId) === params.ticketId;
   return {
-    flights: [...upcoming, ...past].filter(ofTicket),
-    isPast: past.some(ofTicket) && !upcoming.some(ofTicket),
+    ticket: [...upcoming, ...past].find(ofUrl),
+    isPast: past.some(ofUrl),
   };
 }
 
-function Hero({ flight }: { flight: ClientFlight }) {
+function Hero({ flights }: { flights: ClientFlight[] }) {
   const { t } = useTranslation();
+  const first = flights[0];
+  const last = flights[flights.length - 1];
 
   return (
     <section className="flex flex-col gap-6 rounded-3xl border-2 border-foreground bg-primary p-6 text-primary-foreground shadow-[5px_5px_0_var(--secondary)] md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium">
-          {flight.company} · {flight.routeNumber}
+          {flights.map((flight) => `${flight.company} ${flight.routeNumber}`).join(" · ")}
         </p>
-        <FlightStatusBadge status={flight.status} />
+        <FlightStatusBadge status={journeyStatus(flights)} />
       </div>
 
       <h1 className="sr-only">
-        {flight.departure.city} → {flight.arrival.city}
+        {first.departure.city} → {last.arrival.city}
       </h1>
-      <div className="flex items-center gap-3 md:gap-6">
-        <div>
-          <p className="font-heading text-5xl leading-none font-bold md:text-7xl">
-            {flight.departure.airportCode}
-          </p>
-          <p className="mt-2 text-sm">{flight.departure.city}</p>
-        </div>
-        <div className="flex flex-1 flex-col items-center gap-2">
-          <div className="flex w-full items-center gap-2">
-            <span className="flex-1 border-t-2 border-dashed border-current opacity-60" />
-            <Plane className="size-6 rotate-45" />
-            <span className="flex-1 border-t-2 border-dashed border-current opacity-60" />
-          </div>
-          <p className="text-xs font-semibold whitespace-nowrap">
-            {formatDuration(flight.departureTime, flight.arrivalTime)}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="font-heading text-5xl leading-none font-bold md:text-7xl">
-            {flight.arrival.airportCode}
-          </p>
-          <p className="mt-2 text-sm">{flight.arrival.city}</p>
-        </div>
-      </div>
+      <RouteLine
+        codes={airportCodes(flights)}
+        from={first.departure.city}
+        to={last.arrival.city}
+      />
+      <p className="text-center text-xs font-semibold">
+        {formatDuration(first.departureTime, last.arrivalTime)}
+      </p>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="font-heading text-lg font-semibold first-letter:uppercase">
-          {formatDate(flight.date, "EEEE d 'de' MMMM 'de' yyyy")}
+          {formatDate(first.date, "EEEE d 'de' MMMM 'de' yyyy")}
         </p>
-        {isDelayed(flight) && (
+        {(isDelayed(first) || isDelayed(last)) && (
           <p className="flex flex-wrap gap-x-3 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
             <span>
               {t("myFlights.departure")}{" "}
               <FlightTime
                 kind="departure"
-                time={flight.departureTime}
-                scheduledTime={flight.scheduledDepartureTime}
+                time={first.departureTime}
+                scheduledTime={first.scheduledDepartureTime}
               />
             </span>
             <span>
               {t("myFlights.arrival")}{" "}
               <FlightTime
                 kind="arrival"
-                time={flight.arrivalTime}
-                scheduledTime={flight.scheduledArrivalTime}
+                time={last.arrivalTime}
+                scheduledTime={last.scheduledArrivalTime}
               />
             </span>
           </p>
@@ -193,17 +184,34 @@ function TimelineStop({
   );
 }
 
-function FlightSection({ flight }: { flight: ClientFlight }) {
+/** Boarding details and itinerary of one flight of the ticket. */
+function FlightSection({
+  flight,
+  travelClass,
+  title,
+}: {
+  flight: ClientFlight;
+  travelClass: string;
+  /** Tells the flights of a connecting journey apart. */
+  title?: string;
+}) {
   const { t } = useTranslation();
   return (
     <>
-      <Hero flight={flight} />
+      {title && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-heading text-2xl font-bold">
+            {title} · {flight.departure.airportCode} → {flight.arrival.airportCode}
+          </h2>
+          <FlightStatusBadge status={flight.status} />
+        </div>
+      )}
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Fact icon={Armchair} label={t("ticket.seat")} value={flight.seat} />
         <Fact icon={DoorOpen} label={t("ticket.gate")} value={gateCode(flight.departure.gate)} />
         <Fact icon={Building2} label={t("myFlights.terminal")} value={flight.departure.terminal} />
-        <Fact icon={Star} label={t("checkout.travelClass")} value={flight.travelClass} />
+        <Fact icon={Star} label={t("checkout.travelClass")} value={travelClass} />
       </dl>
 
       <Card>
@@ -271,12 +279,12 @@ function LuggageCard({ luggage }: { luggage: Luggage[] }) {
   );
 }
 
-function PurchaseCard({ flight }: { flight: ClientFlight }) {
+function PurchaseCard({ ticket }: { ticket: ClientTicket }) {
   const { t } = useTranslation();
   const rows = [
-    [t("checkout.ticket"), flight.ticketId],
-    [t("myFlights.invoice"), flight.invoiceId],
-    [t("checkout.purchasedAt"), formatDate(flight.purchasedAt, "d MMM yyyy, HH:mm")],
+    [t("checkout.ticket"), ticket.ticketId],
+    [t("myFlights.invoice"), ticket.invoiceId],
+    [t("checkout.purchasedAt"), formatDate(ticket.purchasedAt, "d MMM yyyy, HH:mm")],
   ];
   return (
     <Card>
@@ -294,7 +302,7 @@ function PurchaseCard({ flight }: { flight: ClientFlight }) {
         </dl>
         <div className="flex items-baseline justify-between gap-4 border-t-2 border-dashed border-input pt-4">
           <p className="font-semibold">{t("checkout.total")}</p>
-          <p className="font-heading text-3xl font-bold text-primary">{formatCOP(flight.price)}</p>
+          <p className="font-heading text-3xl font-bold text-primary">{formatCOP(ticket.price)}</p>
         </div>
       </CardContent>
     </Card>
@@ -341,9 +349,7 @@ function CancelTicket({ ticketId }: { ticketId: number }) {
 
 export default function MyFlight() {
   const { t } = useTranslation();
-  const { flights, isPast } = useLoaderData<typeof clientLoader>();
-  // Ticket, price and luggage are shared by all the flights of a ticket.
-  const [first] = flights;
+  const { ticket, isPast } = useLoaderData<typeof clientLoader>();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6 md:p-10">
@@ -355,16 +361,37 @@ export default function MyFlight() {
         {t("home.myFlights")}
       </Link>
 
-      {!first ? (
+      {!ticket ? (
         <p role="alert">{t("myFlights.notFound")}</p>
       ) : (
         <>
-          {flights.map((flight) => (
-            <FlightSection key={`${flight.flightId}-${flight.seat}`} flight={flight} />
+          <Hero flights={ticket.flights} />
+          {ticket.flights.map((flight, index) => (
+            <Fragment key={flight.flightId}>
+              {index > 0 && (
+                <Layover
+                  city={flight.departure.city}
+                  arrivalTime={ticket.flights[index - 1].arrivalTime}
+                  departureTime={flight.departureTime}
+                />
+              )}
+              <FlightSection
+                flight={flight}
+                travelClass={ticket.travelClass}
+                title={
+                  ticket.flights.length > 1
+                    ? t("myFlights.flightOf", {
+                        number: index + 1,
+                        total: ticket.flights.length,
+                      })
+                    : undefined
+                }
+              />
+            </Fragment>
           ))}
-          <LuggageCard luggage={first.luggage} />
-          <PurchaseCard flight={first} />
-          {!isPast && <CancelTicket ticketId={first.ticketId} />}
+          <LuggageCard luggage={ticket.luggage} />
+          <PurchaseCard ticket={ticket} />
+          {ticket.cancellable && <CancelTicket ticketId={ticket.ticketId} />}
         </>
       )}
     </main>

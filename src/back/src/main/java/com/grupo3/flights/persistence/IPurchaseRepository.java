@@ -45,6 +45,9 @@ public interface IPurchaseRepository {
 
     void deleteInvoice(int invoiceId);
 
-    /** Rows of the flights bought by a client, ordered by departure, then segment and bag. */
+    /**
+     * Rows of the flights bought by a client, ordered by ticket, then segment and bag. Segments are
+     * stored in travel order, which a delay does not change.
+     */
     List<ClientFlightRowEntity> findFlightsByClient(int clientId);
 }

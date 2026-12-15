@@ -2,22 +2,22 @@ import { useState, type FormEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
-import { Plane, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 import { FlightTime } from "~/components/flight-time";
+import { RouteLine } from "~/components/route-line";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import {
     Card,
     CardContent,
-    CardHeader,
-    CardTitle,
-    CardDescription,
     CardFooter,
 } from "~/components/ui/card";
 
 import { api, ApiError } from "~/lib/api";
+import { formatDuration } from "~/lib/client-flights";
+import { DELAYED, journeyStatus, type Itinerary } from "~/lib/flights";
 import { requireClient } from "~/lib/session";
 import { formatCOP } from "~/lib/format";
 import i18n from "~/i18n";
@@ -28,26 +28,6 @@ type Airport = {
     city: string;
 };
 
-type Flight = {
-    id: number;
-    routeNumber: string;
-    date: string;
-    departureTime: string;
-    scheduledDepartureTime: string;
-    arrivalTime: string;
-    scheduledArrivalTime: string;
-    price: number;
-    status: string;
-    company: string;
-    originCode: string;
-    originCity: string;
-    destinationCode: string;
-    destinationCity: string;
-};
-
-// Flight status as stored in the database
-const DELAYED = "Retrasado";
-
 export function meta() {
     return [{ title: i18n.t("flights.metaTitle") }];
 }
@@ -57,12 +37,93 @@ export async function clientLoader() {
     return api<Airport[]>("/airports");
 }
 
+/** A journey of the results: its airports, first departure, last arrival and total price. */
+function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
+    const { t } = useTranslation();
+    const { flights, price } = itinerary;
+    const first = flights[0];
+    const last = flights[flights.length - 1];
+    const status = journeyStatus(flights);
+
+    return (
+        <Card>
+            <CardContent className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex gap-2">
+                        <Badge variant="secondary">
+                            {flights.length === 1
+                                ? t("flights.direct")
+                                : t("flights.stops", { count: flights.length - 1 })}
+                        </Badge>
+                        <Badge variant={status === DELAYED ? "warning" : "outline"}>
+                            {status}
+                        </Badge>
+                    </div>
+                    <p className="font-heading text-2xl font-bold">
+                        {formatCOP(price)}
+                    </p>
+                </div>
+
+                <RouteLine
+                    codes={[first.originCode, ...flights.map((flight) => flight.destinationCode)]}
+                    from={
+                        <>
+                            <p className="font-semibold">
+                                <FlightTime
+                                    kind="departure"
+                                    time={first.departureTime}
+                                    scheduledTime={first.scheduledDepartureTime}
+                                />
+                            </p>
+                            <p className="text-muted-foreground">{first.originCity}</p>
+                        </>
+                    }
+                    to={
+                        <>
+                            <p className="font-semibold">
+                                <FlightTime
+                                    kind="arrival"
+                                    time={last.arrivalTime}
+                                    scheduledTime={last.scheduledArrivalTime}
+                                />
+                            </p>
+                            <p className="text-muted-foreground">{last.destinationCity}</p>
+                        </>
+                    }
+                />
+
+                <p className="text-center text-sm font-semibold">
+                    {formatDuration(first.departureTime, last.arrivalTime)}
+                </p>
+            </CardContent>
+
+            <CardFooter className="justify-between gap-4">
+                <p className="text-muted-foreground text-sm">
+                    {flights
+                        .map((flight) => `${flight.company} ${flight.routeNumber}`)
+                        .join(" · ")}
+                    {" · "}
+                    {first.date}
+                </p>
+                <Button
+                    nativeButton={false}
+                    render={
+                        <Link to={`/checkout/${flights.map((flight) => flight.id).join("-")}`} />
+                    }
+                >
+                    {t("flights.buy")}
+                </Button>
+            </CardFooter>
+        </Card>
+    );
+}
+
 export default function Flights() {
     const { t } = useTranslation();
     const airports = useLoaderData<typeof clientLoader>();
 
-    const [flights, setFlights] =
-        useState<Flight[] | null>(null);
+    const [itineraries, setItineraries] =
+        useState<Itinerary[] | null>(null);
 
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -92,14 +153,14 @@ export default function Flights() {
 
         setPending(true);
         setError("");
-        setFlights(null);
+        setItineraries(null);
 
         try {
-            const results = await api<Flight[]>(
+            const results = await api<Itinerary[]>(
                 `/flights?${params.toString()}`
             );
 
-            setFlights(results);
+            setItineraries(results);
         } catch (err) {
             setError(
                 err instanceof ApiError
@@ -248,91 +309,23 @@ export default function Flights() {
                 aria-busy={pending}
                 className="flex flex-col gap-4"
             >
-                {flights !== null && (
+                {itineraries !== null && (
                     <h2 className="font-heading text-2xl font-bold">
-                        {t("flights.results")} ({flights.length})
+                        {t("flights.results")} ({itineraries.length})
                     </h2>
                 )}
 
-                {flights?.length === 0 && (
+                {itineraries?.length === 0 && (
                     <p className="text-muted-foreground">
                         {t("flights.empty")}
                     </p>
                 )}
 
-                {flights?.map((flight) => (
-                    <Card key={flight.id}>
-
-                        <CardHeader>
-                            <CardTitle>{flight.company}</CardTitle>
-
-                            <CardDescription>
-                                {t("flights.route")} {flight.routeNumber}
-                                {" · "}
-                                {flight.date}
-                            </CardDescription>
-                        </CardHeader>
-
-                        <CardContent
-                            className="flex flex-wrap items-center
-                         justify-between gap-6"
-                        >
-                            <div className="flex items-start gap-6">
-
-                                <div>
-                                    <p className="font-heading text-3xl font-bold">
-                                        {flight.originCode}
-                                    </p>
-                                    <p>{flight.originCity}</p>
-                                    <p className="text-muted-foreground [&_strong]:text-foreground">
-                                        <FlightTime
-                                            kind="departure"
-                                            time={flight.departureTime}
-                                            scheduledTime={flight.scheduledDepartureTime}
-                                        />
-                                    </p>
-                                </div>
-
-                                <Plane className="mt-1.5 size-6 text-primary" />
-
-                                <div>
-                                    <p className="font-heading text-3xl font-bold">
-                                        {flight.destinationCode}
-                                    </p>
-                                    <p>{flight.destinationCity}</p>
-                                    <p className="text-muted-foreground [&_strong]:text-foreground">
-                                        <FlightTime
-                                            kind="arrival"
-                                            time={flight.arrivalTime}
-                                            scheduledTime={flight.scheduledArrivalTime}
-                                        />
-                                    </p>
-                                </div>
-
-                            </div>
-
-                            <div className="text-right">
-                                <p className="font-heading text-2xl font-bold">
-                                    {formatCOP(flight.price)}
-                                </p>
-                                <Badge
-                                    variant={flight.status === DELAYED ? "warning" : "outline"}
-                                >
-                                    {flight.status}
-                                </Badge>
-                            </div>
-
-                        </CardContent>
-
-                        <CardFooter className="justify-end">
-                            <Button
-                                nativeButton={false}
-                                render={<Link to={`/checkout/${flight.id}`} />}
-                            >
-                                {t("flights.buy")}
-                            </Button>
-                        </CardFooter>
-                    </Card>
+                {itineraries?.map((itinerary) => (
+                    <ItineraryCard
+                        key={itinerary.flights.map((flight) => flight.id).join("-")}
+                        itinerary={itinerary}
+                    />
                 ))}
             </section>
 

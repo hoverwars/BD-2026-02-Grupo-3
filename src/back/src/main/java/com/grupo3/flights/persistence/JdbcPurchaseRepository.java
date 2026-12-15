@@ -160,7 +160,7 @@ public class JdbcPurchaseRepository implements IPurchaseRepository {
                 SELECT *
                 FROM vista_vuelos_cliente
                 WHERE idCliente = :clientId
-                ORDER BY fecha, salida, idTrayecto, numeroMaleta
+                ORDER BY idBoleto, idTrayecto, numeroMaleta
                 """)
                 .param("clientId", clientId)
                 .query((rs, rowNum) -> new ClientFlightRowEntity(

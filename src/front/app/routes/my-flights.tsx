@@ -13,13 +13,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Ticket } from "~/components/ui/ticket";
 import i18n from "~/i18n";
 import {
+  airportCodes,
   formatDate,
   formatTime,
   gateCode,
   isDelayed,
   loadClientFlights,
-  type ClientFlight,
+  type ClientTicket,
 } from "~/lib/client-flights";
+import { journeyStatus } from "~/lib/flights";
 import { formatCOP } from "~/lib/format";
 
 export function meta() {
@@ -41,58 +43,68 @@ export function shouldRevalidate({
   return tabChange ? false : defaultShouldRevalidate;
 }
 
-function FlightTicket({ flight }: { flight: ClientFlight }) {
+function FlightTicket({ ticket }: { ticket: ClientTicket }) {
   const { t } = useTranslation();
-  // The label replaces the content of the link, so it has to mention the delay too.
+  const { flights } = ticket;
+  const first = flights[0];
+  const last = flights[flights.length - 1];
+  const stopCities = flights.slice(1).map((flight) => flight.departure.city);
+  // The label replaces the content of the link, so it has to mention the stops and delays too.
   const label = [
     t("myFlights.openDetails", {
-      from: flight.departure.city,
-      to: flight.arrival.city,
-      date: formatDate(flight.date),
+      from: first.departure.city,
+      to: last.arrival.city,
+      date: formatDate(first.date),
     }),
-    isDelayed(flight) &&
+    stopCities.length > 0 &&
+      t("myFlights.via", { cities: stopCities.join(", ") }),
+    ...flights.filter(isDelayed).map((flight) =>
       t("myFlights.delayed", {
         scheduledDeparture: formatTime(flight.scheduledDepartureTime),
         departure: formatTime(flight.departureTime),
         scheduledArrival: formatTime(flight.scheduledArrivalTime),
         arrival: formatTime(flight.arrivalTime),
       }),
+    ),
   ];
 
   return (
     <Link
-      to={`/my-flights/${flight.ticketId}`}
+      to={`/my-flights/${ticket.ticketId}`}
       aria-label={label.filter(Boolean).join(". ")}
       className="block rounded-3xl outline-none transition-transform hover:-translate-y-1 focus-visible:ring-4 focus-visible:ring-ring"
     >
       <Ticket
         from={{
-          code: flight.departure.airportCode,
-          city: flight.departure.city,
-          time: formatTime(flight.departureTime),
-          scheduledTime: formatTime(flight.scheduledDepartureTime),
+          code: first.departure.airportCode,
+          city: first.departure.city,
+          time: formatTime(first.departureTime),
+          scheduledTime: formatTime(first.scheduledDepartureTime),
         }}
         to={{
-          code: flight.arrival.airportCode,
-          city: flight.arrival.city,
-          time: formatTime(flight.arrivalTime),
-          scheduledTime: formatTime(flight.scheduledArrivalTime),
+          code: last.arrival.airportCode,
+          city: last.arrival.city,
+          time: formatTime(last.arrivalTime),
+          scheduledTime: formatTime(last.scheduledArrivalTime),
         }}
-        flight={`${flight.company} · ${flight.routeNumber}`}
-        date={formatDate(flight.date)}
-        seat={flight.seat}
-        gate={gateCode(flight.departure.gate)}
-        price={formatCOP(flight.price)}
-        status={<FlightStatusBadge status={flight.status} />}
+        via={airportCodes(flights).slice(1, -1)}
+        flight={flights
+          .map((flight) => `${flight.company} ${flight.routeNumber}`)
+          .join(" · ")}
+        date={formatDate(first.date)}
+        seat={flights.map((flight) => flight.seat).join(" · ")}
+        gate={gateCode(first.departure.gate)}
+        price={formatCOP(ticket.price)}
+        status={<FlightStatusBadge status={journeyStatus(flights)} />}
       />
     </Link>
   );
 }
 
-function FlightList({ flights, empty }: { flights: ClientFlight[]; empty: string }) {
+function FlightList({ tickets, empty }: { tickets: ClientTicket[]; empty: string }) {
   const { t } = useTranslation();
 
-  if (flights.length === 0) {
+  if (tickets.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-3xl border-2 border-dashed border-input p-10 text-center">
         <TicketsPlane className="size-10 text-muted-foreground" />
@@ -106,10 +118,9 @@ function FlightList({ flights, empty }: { flights: ClientFlight[]; empty: string
 
   return (
     <ul className="flex flex-col gap-6">
-      {flights.map((flight) => (
-        // A ticket may have several segments, one per flight.
-        <li key={`${flight.ticketId}-${flight.flightId}-${flight.seat}`}>
-          <FlightTicket flight={flight} />
+      {tickets.map((ticket) => (
+        <li key={ticket.ticketId}>
+          <FlightTicket ticket={ticket} />
         </li>
       ))}
     </ul>
@@ -151,10 +162,10 @@ export default function MyFlights() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="upcoming">
-          <FlightList flights={upcoming} empty={t("myFlights.noUpcoming")} />
+          <FlightList tickets={upcoming} empty={t("myFlights.noUpcoming")} />
         </TabsContent>
         <TabsContent value="past">
-          <FlightList flights={past} empty={t("myFlights.noPast")} />
+          <FlightList tickets={past} empty={t("myFlights.noPast")} />
         </TabsContent>
       </Tabs>
     </main>
