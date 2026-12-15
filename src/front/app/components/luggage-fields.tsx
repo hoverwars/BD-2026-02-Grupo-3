@@ -34,9 +34,12 @@ type Props = {
     onChange: (value: LuggageDraft[]) => void;
 };
 
+// Only tells the bags of the form apart. crypto.randomUUID() is missing over plain HTTP.
+let lastDraftId = 0;
+
 function newLuggage(): LuggageDraft {
     return {
-        id: crypto.randomUUID(),
+        id: String(++lastDraftId),
         type: "cabina",
         weight: "",
         length: "",
