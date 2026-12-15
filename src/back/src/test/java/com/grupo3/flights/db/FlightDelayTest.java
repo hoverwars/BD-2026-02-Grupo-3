@@ -124,6 +124,27 @@ class FlightDelayTest {
     }
 
     @Test
+    void theTriggerRecordsTheTimesOfEachDelayedFlight() {
+        delay(1);
+
+        assertThat(count("SELECT COUNT(*) FROM HistorialRetraso")).isPositive().isEqualTo(countDelayed());
+        assertThat(count("""
+                SELECT COUNT(*) FROM HistorialRetraso h
+                JOIN Vuelo v ON v.idVuelo = h.vuelo
+                JOIN Ruta r ON r.numeroRuta = v.ruta
+                WHERE h.salidaAnterior = r.salidaPlaneada AND h.llegadaAnterior = r.llegadaPlaneada
+                  AND h.salidaNueva = v.salidaReal AND h.llegadaNueva = v.llegadaReal
+                """)).isEqualTo(countDelayed());
+    }
+
+    @Test
+    void anUpdateKeepingTheDepartureTimeRecordsNothing() {
+        jdbc.sql("UPDATE Vuelo SET precio = precio + 1000 WHERE fecha = CURRENT_DATE").update();
+
+        assertThat(count("SELECT COUNT(*) FROM HistorialRetraso")).isZero();
+    }
+
+    @Test
     void delaysAreScheduledEveryFiveMinutes() {
         assertThat(count("""
                 SELECT COUNT(*) FROM information_schema.events

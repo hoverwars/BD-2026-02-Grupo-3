@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.grupo3.flights.model.Airport;
+import com.grupo3.flights.model.DailyPrice;
 import com.grupo3.flights.model.FlightDetails;
 import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
@@ -22,6 +23,8 @@ import com.grupo3.flights.persistence.IFlightRepository;
 
 @Service
 public class FlightService implements IFlightService {
+
+    private static final int PRICE_CALENDAR_DAYS = 14;
 
     private final IFlightRepository flights;
     private final Clock clock;
@@ -89,11 +92,7 @@ public class FlightService implements IFlightService {
         LocalDate flightDate = parseDate(date);
         Long price = parsePrice(maxPrice);
 
-        List<Airport> airports = flights.findAirports();
-
-        validateAirport(airports, origin, "origin");
-        validateAirport(
-                airports, destination, "destination");
+        validateAirports(origin, destination);
 
         List<List<Integer>> itineraries = flights.searchItineraries(
                 new FlightSearchCriteria(
@@ -112,6 +111,27 @@ public class FlightService implements IFlightService {
         return itineraries.stream()
                 .map(ids -> toItinerary(ids.stream().map(found::get).toList()))
                 .toList();
+    }
+
+    @Override
+    public List<DailyPrice> findDailyPrices(String origin, String destination, String date) {
+        origin = normalizeAirport(origin, "origin");
+        destination = normalizeAirport(destination, "destination");
+        if (origin.equals(destination)) {
+            throw new BusinessException(ErrorCode.SAME_AIRPORT, "destination");
+        }
+        LocalDate from = parseDate(date);
+        validateAirports(origin, destination);
+
+        return flights.findDailyPrices(origin, destination, from, from.plusDays(PRICE_CALENDAR_DAYS - 1)).stream()
+                .map(day -> new DailyPrice(day.date(), day.lowestPrice(), day.flights()))
+                .toList();
+    }
+
+    private void validateAirports(String origin, String destination) {
+        List<Airport> airports = flights.findAirports();
+        validateAirport(airports, origin, "origin");
+        validateAirport(airports, destination, "destination");
     }
 
     private String normalizeAirport(

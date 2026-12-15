@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import com.grupo3.flights.model.Airport;
+import com.grupo3.flights.model.DailyPriceEntity;
 import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
 
@@ -70,6 +71,30 @@ public class JdbcFlightRepository
                         rs.getString("ciudadOrigen"),
                         rs.getString("destino"),
                         rs.getString("ciudadDestino")))
+                .list();
+    }
+
+    @Override
+    public List<DailyPriceEntity> findDailyPrices(String origin, String destination, LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                SELECT v.fecha, MIN(v.precio) AS precioMinimo, COUNT(*) AS vuelos
+                FROM Vuelo v
+                JOIN Ruta r ON r.numeroRuta = v.ruta
+                WHERE r.aeropuertaSalida = :origin
+                  AND r.aeropuertaLlegada = :destination
+                  AND v.fecha BETWEEN :from AND :to
+                  AND v.estado IN ('Programado', 'Retrasado')
+                GROUP BY v.fecha
+                ORDER BY v.fecha
+                """)
+                .param("origin", origin)
+                .param("destination", destination)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, rowNum) -> new DailyPriceEntity(
+                        rs.getObject("fecha", LocalDate.class),
+                        rs.getBigDecimal("precioMinimo"),
+                        rs.getInt("vuelos")))
                 .list();
     }
 

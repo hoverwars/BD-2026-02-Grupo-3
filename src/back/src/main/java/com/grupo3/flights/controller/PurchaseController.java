@@ -1,5 +1,7 @@
 package com.grupo3.flights.controller;
 
+import java.util.List;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
@@ -13,8 +15,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.grupo3.flights.model.ClientFlights;
+import com.grupo3.flights.model.FrequentDestination;
 import com.grupo3.flights.model.PurchaseReceipt;
 import com.grupo3.flights.model.PurchaseRequest;
+import com.grupo3.flights.model.PurchaseSummary;
 import com.grupo3.flights.service.IPurchaseService;
 
 /** Ticket purchases and cancellations of the logged-in client. */
@@ -31,6 +35,16 @@ public class PurchaseController {
     @GetMapping
     public ClientFlights flights(HttpServletRequest request) {
         return purchaseService.findFlights(ClientSession.requireClientId(request));
+    }
+
+    @GetMapping("/summary")
+    public PurchaseSummary summary(HttpServletRequest request) {
+        return purchaseService.summarize(ClientSession.requireClientId(request));
+    }
+
+    @GetMapping("/frequent-destinations")
+    public List<FrequentDestination> frequentDestinations(HttpServletRequest request) {
+        return purchaseService.findFrequentDestinations(ClientSession.requireClientId(request));
     }
 
     @PostMapping

@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,10 +27,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.grupo3.flights.db.EmbeddedDatabaseConfig;
+import com.grupo3.flights.model.FrequentDestination;
 import com.grupo3.flights.model.LuggageRequest;
 import com.grupo3.flights.model.PaymentRequest;
 import com.grupo3.flights.model.PurchaseReceipt;
 import com.grupo3.flights.model.PurchaseRequest;
+import com.grupo3.flights.model.PurchaseSummary;
 import com.grupo3.flights.persistence.ILuggageRepository;
 import com.grupo3.flights.persistence.IPurchaseRepository;
 
@@ -268,6 +271,53 @@ class PurchaseServiceTest {
         assertRejected(ErrorCode.INVALID_ITINERARY, () -> buy(reversed, ACCEPTED_CARD, List.of()));
 
         assertNothingWritten();
+    }
+
+    @Test
+    void aClientWithoutTicketsHasAnEmptySummary() {
+        PurchaseSummary summary = service.summarize(clientId);
+
+        assertThat(summary.tickets()).isZero();
+        assertThat(summary.totalSpent()).isZero();
+        assertThat(summary.averagePrice()).isZero();
+        assertThat(summary.highestPrice()).isZero();
+        assertThat(service.findFrequentDestinations(clientId)).isEmpty();
+    }
+
+    @Test
+    void summarizesOnlyTheTicketsOfTheClient() {
+        BigDecimal first = buy(ACCEPTED_CARD, List.of()).total();
+        BigDecimal second = buy(List.of(flightOfTomorrow("AN003")), ACCEPTED_CARD, List.of()).total();
+
+        PurchaseSummary summary = service.summarize(clientId);
+
+        assertThat(summary.tickets()).isEqualTo(2);
+        assertThat(summary.totalSpent()).isEqualByComparingTo(first.add(second));
+        assertThat(summary.averagePrice())
+                .isEqualByComparingTo(first.add(second).divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP));
+        assertThat(summary.highestPrice()).isEqualByComparingTo(first.max(second));
+        assertThat(service.summarize(clientId + 1).tickets()).isZero();
+    }
+
+    @Test
+    void aDestinationIsFrequentFromItsSecondTicket() {
+        buy(List.of(flightOfTomorrow("AN001")), ACCEPTED_CARD, List.of());
+        assertThat(service.findFrequentDestinations(clientId)).isEmpty();
+
+        buy(List.of(flightOfTomorrow("AN003")), ACCEPTED_CARD, List.of());
+
+        assertThat(service.findFrequentDestinations(clientId))
+                .containsExactly(new FrequentDestination("MDE", "Medellin", 2));
+    }
+
+    @Test
+    void aConnectionIsNotADestination() {
+        buy(connection(), ACCEPTED_CARD, List.of());
+        buy(connection(), ACCEPTED_CARD, List.of());
+
+        assertThat(service.findFrequentDestinations(clientId))
+                .extracting(FrequentDestination::code)
+                .containsExactly("CLO");
     }
 
     /** Bogota to Cali through Medellin, tomorrow. */

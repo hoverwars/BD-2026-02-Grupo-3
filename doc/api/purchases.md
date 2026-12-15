@@ -10,6 +10,8 @@ cancels them.
 | `POST /api/purchases`             | `201`, receipt (session required) |
 | `GET /api/purchases`              | `200`, the tickets bought (session required) |
 | `DELETE /api/purchases/{ticketId}` | `204`, the ticket is cancelled (session required) |
+| `GET /api/purchases/summary`      | `200`, totals of the tickets (session required) |
+| `GET /api/purchases/frequent-destinations` | `200`, cities bought more than once (session required) |
 
 ## Request
 
@@ -133,6 +135,24 @@ fake one would require refunding the charge if the commit failed.
 - `cancellable` is true until the first flight departs.
 - The data is read from the view `vista_vuelos_cliente` (migrations `V10` and `V11`), which has one row per
   flight and bag.
+
+## Summary
+
+`GET /api/purchases/summary` aggregates the tickets of the logged-in client. Amounts are in COP and
+are zero without tickets; the average is rounded to the peso.
+
+```json
+{ "tickets": 2, "totalSpent": 750000, "averagePrice": 375000, "highestPrice": 450000 }
+```
+
+## Frequent destinations
+
+`GET /api/purchases/frequent-destinations` returns the airports where at least two tickets of the
+client end, most visited first. A ticket ends where its last flight lands: connections do not count.
+
+```json
+[{ "code": "MDE", "city": "Medellin", "visits": 2 }]
+```
 
 ## Cancellation
 

@@ -31,3 +31,6 @@ export function journeyStatus(flights: { status: string }[]): string {
     statuses[0]
   );
 }
+
+/** The direct flights of one day, as returned by GET /api/flights/prices. */
+export type DailyPrice = { date: string; lowestPrice: number; flights: number };

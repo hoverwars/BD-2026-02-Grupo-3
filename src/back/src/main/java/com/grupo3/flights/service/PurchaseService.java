@@ -25,12 +25,15 @@ import com.grupo3.flights.model.ClientFlightRowEntity;
 import com.grupo3.flights.model.ClientFlights;
 import com.grupo3.flights.model.FlightSaleEntity;
 import com.grupo3.flights.model.FlightStop;
+import com.grupo3.flights.model.FrequentDestination;
 import com.grupo3.flights.model.InvoiceEntity;
 import com.grupo3.flights.model.Luggage;
 import com.grupo3.flights.model.LuggageRequest;
 import com.grupo3.flights.model.PaymentRequest;
 import com.grupo3.flights.model.PurchaseReceipt;
 import com.grupo3.flights.model.PurchaseRequest;
+import com.grupo3.flights.model.PurchaseSummary;
+import com.grupo3.flights.model.PurchaseSummaryEntity;
 import com.grupo3.flights.model.SegmentEntity;
 import com.grupo3.flights.model.TicketEntity;
 import com.grupo3.flights.persistence.IPurchaseRepository;
@@ -154,6 +157,21 @@ public class PurchaseService implements IPurchaseService {
         upcoming.sort(byDeparture);
         past.sort(byDeparture.reversed());
         return new ClientFlights(upcoming, past);
+    }
+
+    @Override
+    public PurchaseSummary summarize(int clientId) {
+        PurchaseSummaryEntity summary = purchases.summarize(clientId);
+        return new PurchaseSummary(summary.tickets(), summary.totalSpent(), summary.averagePrice(),
+                summary.highestPrice());
+    }
+
+    @Override
+    public List<FrequentDestination> findFrequentDestinations(int clientId) {
+        return purchases.findFrequentDestinations(clientId).stream()
+                .map(destination -> new FrequentDestination(
+                        destination.airportCode(), destination.city(), destination.visits()))
+                .toList();
     }
 
     private static ClientTicket toTicket(List<ClientFlightRowEntity> rows, LocalDateTime now) {

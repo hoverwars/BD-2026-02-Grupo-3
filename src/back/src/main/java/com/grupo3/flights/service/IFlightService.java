@@ -3,6 +3,7 @@ package com.grupo3.flights.service;
 import java.util.List;
 
 import com.grupo3.flights.model.Airport;
+import com.grupo3.flights.model.DailyPrice;
 import com.grupo3.flights.model.Itinerary;
 
 public interface IFlightService {
@@ -23,4 +24,7 @@ public interface IFlightService {
             String date,
             String maxPrice
     );
+
+    /** Cheapest direct flight of each of the 14 days starting on a date. */
+    List<DailyPrice> findDailyPrices(String origin, String destination, String date);
 }

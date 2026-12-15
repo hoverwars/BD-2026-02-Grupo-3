@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.grupo3.flights.db.EmbeddedDatabaseConfig;
@@ -30,6 +31,37 @@ class JdbcRepositoriesTest {
 
     @Autowired
     private IPersonRepository persons;
+
+    @Autowired
+    private IFlightRepository flights;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void dailyPricesKeepTheCheapestDirectFlightOnSaleOfEachDay() {
+        LocalDate tomorrow = jdbc.sql("SELECT CURRENT_DATE + INTERVAL 1 DAY").query(LocalDate.class).single();
+        // Three routes fly from Bogota to Medellin; the cheapest one is cancelled.
+        price("AN001", 100000);
+        price("AN003", 200000);
+        price("AN004", 300000);
+        jdbc.sql("UPDATE Vuelo SET estado = 'Cancelado' WHERE ruta = 'AN001' AND fecha = :date")
+                .param("date", tomorrow).update();
+
+        assertThat(flights.findDailyPrices("BOG", "MDE", tomorrow, tomorrow.plusDays(1)))
+                .hasSize(2)
+                .first()
+                .satisfies(day -> {
+                    assertThat(day.date()).isEqualTo(tomorrow);
+                    assertThat(day.lowestPrice()).isEqualByComparingTo("200000");
+                    assertThat(day.flights()).isEqualTo(2);
+                });
+    }
+
+    private void price(String route, int price) {
+        jdbc.sql("UPDATE Vuelo SET precio = :price WHERE ruta = :route")
+                .param("price", price).param("route", route).update();
+    }
 
     private static ClientEntity client(String email) {
         return new ClientEntity(null, BIRTH_DATE, email, "hash");

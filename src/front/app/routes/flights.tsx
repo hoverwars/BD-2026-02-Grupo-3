@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
@@ -16,8 +16,8 @@ import {
 } from "~/components/ui/card";
 
 import { api, ApiError } from "~/lib/api";
-import { formatDuration } from "~/lib/client-flights";
-import { DELAYED, journeyStatus, type Itinerary } from "~/lib/flights";
+import { formatDate, formatDuration } from "~/lib/client-flights";
+import { DELAYED, journeyStatus, type DailyPrice, type Itinerary } from "~/lib/flights";
 import { requireClient } from "~/lib/session";
 import { formatCOP } from "~/lib/format";
 import i18n from "~/i18n";
@@ -118,6 +118,43 @@ function ItineraryCard({ itinerary }: { itinerary: Itinerary }) {
     );
 }
 
+/** The cheapest direct flight of the days from the searched date; a day can be picked. */
+function PriceCalendar({ prices, selected, disabled, onPick }: {
+    prices: DailyPrice[];
+    selected: string;
+    disabled: boolean;
+    onPick: (date: string) => void;
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <section className="flex flex-col gap-3">
+            <h2 className="font-heading text-xl font-bold">
+                {t("flights.priceCalendar")}
+            </h2>
+            <ul className="flex gap-2 overflow-x-auto pb-2">
+                {prices.map((day) => (
+                    <li key={day.date}>
+                        <Button
+                            variant={day.date === selected ? "default" : "outline"}
+                            aria-pressed={day.date === selected}
+                            disabled={disabled}
+                            className="h-auto flex-col gap-1 py-2"
+                            onClick={() => onPick(day.date)}
+                        >
+                            <span>{formatDate(day.date, "EEE d MMM")}</span>
+                            <span className="font-bold">{formatCOP(day.lowestPrice)}</span>
+                            <span className="text-xs">
+                                {t("flights.directFlights", { count: day.flights })}
+                            </span>
+                        </Button>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 export default function Flights() {
     const { t } = useTranslation();
     const airports = useLoaderData<typeof clientLoader>();
@@ -130,9 +167,22 @@ export default function Flights() {
 
     const today = format(new Date(), "yyyy-MM-dd");
 
-    async function search(
-        event: FormEvent<HTMLFormElement>
-    ) {
+    const [prices, setPrices] = useState<DailyPrice[]>([]);
+    const [searched, setSearched] = useState<URLSearchParams | null>(null);
+    const formRef = useRef<HTMLFormElement>(null);
+
+    /** The calendar is only a help: the search works without it. */
+    async function loadPrices(params: URLSearchParams) {
+        const query = new URLSearchParams(params);
+        query.delete("maxPrice");
+        try {
+            setPrices(await api<DailyPrice[]>(`/flights/prices?${query.toString()}`));
+        } catch {
+            setPrices([]);
+        }
+    }
+
+    function search(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         const form = new FormData(event.currentTarget);
@@ -151,6 +201,25 @@ export default function Flights() {
             }
         }
 
+        setPrices([]);
+        void loadPrices(params);
+        void findItineraries(params);
+    }
+
+    /** Searches another day of the calendar, keeping the other filters. */
+    function pickDate(date: string) {
+        const params = new URLSearchParams(searched ?? undefined);
+        params.set("date", date);
+
+        const input = formRef.current?.elements.namedItem("date");
+        if (input instanceof HTMLInputElement) {
+            input.value = date;
+        }
+        void findItineraries(params);
+    }
+
+    async function findItineraries(params: URLSearchParams) {
+        setSearched(params);
         setPending(true);
         setError("");
         setItineraries(null);
@@ -200,7 +269,7 @@ export default function Flights() {
 
             <Card>
                 <CardContent>
-                    <form onSubmit={search}>
+                    <form ref={formRef} onSubmit={search}>
 
                         <fieldset
                             disabled={pending}
@@ -303,6 +372,15 @@ export default function Flights() {
 
                 </CardContent>
             </Card>
+
+            {prices.length > 0 && (
+                <PriceCalendar
+                    prices={prices}
+                    selected={searched?.get("date") ?? ""}
+                    disabled={pending}
+                    onPick={pickDate}
+                />
+            )}
 
             <section
                 aria-live="polite"
