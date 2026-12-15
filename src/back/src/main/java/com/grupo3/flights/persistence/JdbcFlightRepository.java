@@ -46,6 +46,7 @@ public class JdbcFlightRepository
                     r.numeroRuta,
                     v.fecha,
                     v.salidaReal,
+                    r.salidaPlaneada,
                     v.llegadaReal,
                     v.precio,
                     v.estado,
@@ -68,7 +69,7 @@ public class JdbcFlightRepository
                 WHERE r.aeropuertaSalida = :origin
                     AND r.aeropuertaLlegada = :destination
                     AND v.fecha = :date
-                    AND v.estado = 'Programado'
+                    AND v.estado IN ('Programado', 'Retrasado')
                 """;
 
         if (criteria.maxPrice() != null) {
@@ -92,6 +93,7 @@ public class JdbcFlightRepository
                         rs.getString("numeroRuta"),
                         rs.getObject("fecha", LocalDate.class),
                         rs.getObject("salidaReal", LocalTime.class),
+                        rs.getObject("salidaPlaneada", LocalTime.class),
                         rs.getObject("llegadaReal", LocalTime.class),
                         rs.getBigDecimal("precio"),
                         rs.getString("estado"),

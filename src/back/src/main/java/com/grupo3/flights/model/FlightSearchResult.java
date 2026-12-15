@@ -9,6 +9,7 @@ public record FlightSearchResult(
         String routeNumber,
         LocalDate date,
         LocalTime departureTime,
+        LocalTime scheduledDepartureTime,
         LocalTime arrivalTime,
         BigDecimal price,
         String status,

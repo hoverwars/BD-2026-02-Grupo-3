@@ -92,6 +92,8 @@ export default {
     empty: "No se encontraron vuelos con estos filtros.",
     back: "Volver al inicio",
     route: "Ruta",
+    scheduledDeparture: "Salida prevista",
+    actualDeparture: "Salida actual",
   },
   luggage: {
     title: "Equipaje",
