@@ -135,6 +135,9 @@ function Invoice({ receipt }: { receipt: Receipt }) {
           />
           <Detail label={t("checkout.total")} value={formatCOP(receipt.total)} />
         </dl>
+        <Link to="/my-flights" className="mt-4 inline-block text-sm font-semibold text-primary">
+          {t("home.myFlights")}
+        </Link>
       </CardContent>
     </Card>
   );

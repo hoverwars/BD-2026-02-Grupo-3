@@ -1,11 +1,12 @@
 # Purchases API
 
-A logged-in client buys one ticket for one flight, with optional luggage.
+A logged-in client buys one ticket for one flight, with optional luggage, and lists the flights bought.
 
 | Route                             | Success                          |
 |-----------------------------------|----------------------------------|
 | `GET /api/flights/{flightId}`     | `200`, the flight to buy         |
 | `POST /api/purchases`             | `201`, receipt (session required) |
+| `GET /api/purchases`              | `200`, the flights bought (session required) |
 
 ## Request
 
@@ -76,6 +77,45 @@ constraint on `Trayecto (trayecto, asiento)` (migration `V9`) also forbids it.
 
 The payment is the last step. A real gateway could not be rolled back with the database: replacing the
 fake one would require refunding the charge if the commit failed.
+
+## Flights bought
+
+`GET /api/purchases` returns the flights of the logged-in client only.
+
+```json
+{
+  "upcoming": [
+    {
+      "ticketId": 1,
+      "invoiceId": 1,
+      "purchasedAt": "2026-12-14T14:03:00",
+      "price": 289000,
+      "seat": "1A",
+      "travelClass": "Economica",
+      "flightId": 42,
+      "routeNumber": "AN001",
+      "company": "...",
+      "status": "Programado",
+      "date": "2026-12-20",
+      "departureTime": "08:00:00",
+      "scheduledDepartureTime": "08:00:00",
+      "arrivalTime": "09:00:00",
+      "departure": { "airportCode": "BOG", "airport": "...", "city": "Bogota", "terminal": "...", "gate": "..." },
+      "arrival": { "airportCode": "MDE", "airport": "...", "city": "Medellin", "terminal": "...", "gate": "..." },
+      "luggage": [
+        { "number": "...", "type": "cabina", "weight": 8, "length": 50, "width": 30, "height": 20 }
+      ]
+    }
+  ],
+  "past": []
+}
+```
+
+- One element per flight of a ticket.
+- A flight is `past` once its departure time, delay included, is over. `upcoming` is ordered soonest
+  first and `past` latest first.
+- The data is read from the view `vista_vuelos_cliente` (migration `V10`), which has one row per
+  flight and bag.
 
 ## Errors
 

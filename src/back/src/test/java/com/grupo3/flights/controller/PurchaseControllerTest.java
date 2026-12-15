@@ -1,5 +1,6 @@
 package com.grupo3.flights.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -108,6 +109,71 @@ class PurchaseControllerTest {
                 .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
     }
 
+    @Test
+    void listsABoughtFlightWithItsBoardingDetails() throws Exception {
+        purchase(session, flightId).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.past").isEmpty())
+                .andExpect(jsonPath("$.upcoming.length()").value(1))
+                .andExpect(jsonPath("$.upcoming[0].flightId").value(flightId))
+                .andExpect(jsonPath("$.upcoming[0].seat").value("1A"))
+                .andExpect(jsonPath("$.upcoming[0].departure.airport").isString())
+                .andExpect(jsonPath("$.upcoming[0].departure.terminal").isString())
+                .andExpect(jsonPath("$.upcoming[0].departure.gate").isString())
+                .andExpect(jsonPath("$.upcoming[0].arrival.airport").isString())
+                .andExpect(jsonPath("$.upcoming[0].arrival.terminal").isString())
+                .andExpect(jsonPath("$.upcoming[0].arrival.gate").isString())
+                .andExpect(jsonPath("$.upcoming[0].luggage").isEmpty());
+    }
+
+    @Test
+    void listsAFlightOnceWithAllItsLuggage() throws Exception {
+        purchase(session, flightId, """
+                [{"type": "cabina", "weight": 8, "length": 50, "width": 30, "height": 20},
+                 {"type": "bodega", "weight": 20, "length": 70, "width": 45, "height": 30}]
+                """).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.upcoming.length()").value(1))
+                .andExpect(jsonPath("$.upcoming[0].luggage.length()").value(2))
+                .andExpect(jsonPath("$.upcoming[0].luggage[*].type",
+                        containsInAnyOrder("cabina", "bodega")));
+    }
+
+    @Test
+    void listsDepartedFlightsAsPast() throws Exception {
+        purchase(session, flightId).andExpect(status().isCreated());
+        setFlight("fecha = '2000-01-01'");
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.upcoming").isEmpty())
+                .andExpect(jsonPath("$.past[0].flightId").value(flightId));
+    }
+
+    @Test
+    void listsOnlyTheFlightsOfTheLoggedInClient() throws Exception {
+        purchase(session, flightId).andExpect(status().isCreated());
+        MockHttpSession other = new MockHttpSession();
+        mockMvc.perform(post("/api/clients").session(other)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"documentNumber": "CC-10", "firstNames": "Luis", "lastNames": "Rojas",
+                                 "birthDate": "1990-05-17", "email": "luis10@example.com",
+                                 "password": "s3cret-password"}
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/purchases").session(other))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upcoming").isEmpty())
+                .andExpect(jsonPath("$.past").isEmpty());
+        mockMvc.perform(get("/api/purchases"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
+    }
+
     private void assertNotAvailable() throws Exception {
         purchase(session, flightId)
                 .andExpect(status().isConflict())
@@ -119,13 +185,17 @@ class PurchaseControllerTest {
     }
 
     private ResultActions purchase(MockHttpSession client, int flight) throws Exception {
+        return purchase(client, flight, "[]");
+    }
+
+    private ResultActions purchase(MockHttpSession client, int flight, String luggage) throws Exception {
         return mockMvc.perform(post("/api/purchases").session(client)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"flightId": %d,
                          "payment": {"method": "TARJETA_CREDITO", "cardHolder": "Ana Gomez",
                                      "cardNumber": "4242424242424242", "expiry": "12/99", "cvv": "123"},
-                         "luggage": []}
-                        """.formatted(flight)));
+                         "luggage": %s}
+                        """.formatted(flight, luggage)));
     }
 }

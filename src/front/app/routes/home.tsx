@@ -103,6 +103,15 @@ export default function Home() {
         {t("flights.search")}
       </Button>
 
+      <Button
+        variant="outline"
+        size="lg"
+        nativeButton={false}
+        render={<Link to="/my-flights" />}
+      >
+        {t("home.myFlights")}
+      </Button>
+
       <Button variant="outline" onClick={logout}>
         <LogOut data-icon="inline-start" />
         {t("home.logout")}

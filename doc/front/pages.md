@@ -9,6 +9,8 @@
 | `/dev/components` | Component gallery, development only      |
 | `/flights`        | Logged-in clients only                   |
 | `/checkout/:flightId` | Logged-in clients only: luggage, fake payment and invoice |
+| `/my-flights`     | Logged-in clients only: flights bought, in the tabs upcoming and past |
+| `/my-flights/:ticketId` | Logged-in clients only: boarding, luggage and purchase of one ticket |
 
 A logged-in client who opens `/`, `/register` or `/login` is sent to `/home`.
 

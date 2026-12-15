@@ -1,8 +1,10 @@
 package com.grupo3.flights.persistence;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.grupo3.flights.model.ClientFlightRowEntity;
 import com.grupo3.flights.model.FlightSaleEntity;
 import com.grupo3.flights.model.InvoiceEntity;
 import com.grupo3.flights.model.SegmentEntity;
@@ -25,4 +27,7 @@ public interface IPurchaseRepository {
     int insertTicket(TicketEntity ticket);
 
     void insertSegment(SegmentEntity segment);
+
+    /** Rows of the flights bought by a client, ordered by departure, then segment and bag. */
+    List<ClientFlightRowEntity> findFlightsByClient(int clientId);
 }
