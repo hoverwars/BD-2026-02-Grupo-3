@@ -37,6 +37,7 @@ export type ClientFlight = {
   departureTime: string;
   scheduledDepartureTime: string;
   arrivalTime: string;
+  scheduledArrivalTime: string;
   departure: Stop;
   arrival: Stop;
   luggage: Luggage[];
@@ -68,11 +69,12 @@ export function formatDuration(departure: string, arrival: string): string {
   return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")} min`;
 }
 
-/** The departure time planned before a delay, or undefined if the flight leaves as planned. */
-export function delayedFrom(flight: ClientFlight): string | undefined {
-  return flight.scheduledDepartureTime === flight.departureTime
-    ? undefined
-    : formatTime(flight.scheduledDepartureTime);
+/** Whether the flight no longer keeps the times planned by its route. */
+export function isDelayed(flight: ClientFlight): boolean {
+  return (
+    flight.departureTime !== flight.scheduledDepartureTime ||
+    flight.arrivalTime !== flight.scheduledArrivalTime
+  );
 }
 
 /** Gates are stored as "Puerta BOG-1": the label already says it is a gate. */

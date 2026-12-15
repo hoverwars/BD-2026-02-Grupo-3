@@ -22,6 +22,7 @@ public record ClientFlight(
         LocalTime departureTime,
         LocalTime scheduledDepartureTime,
         LocalTime arrivalTime,
+        LocalTime scheduledArrivalTime,
         FlightStop departure,
         FlightStop arrival,
         List<Luggage> luggage) {

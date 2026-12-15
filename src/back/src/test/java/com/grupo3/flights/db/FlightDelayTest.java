@@ -115,6 +115,13 @@ class FlightDelayTest {
                 .satisfies(result -> {
                     assertThat(result.status()).isEqualTo("Retrasado");
                     assertThat(result.departureTime()).isAfter(result.scheduledDepartureTime());
+                    assertThat(result.arrivalTime()).isAfter(result.scheduledArrivalTime());
+                });
+
+        assertThat(flightRepository.findById((int) flight[0]))
+                .hasValueSatisfying(details -> {
+                    assertThat(details.departureTime()).isAfter(details.scheduledDepartureTime());
+                    assertThat(details.arrivalTime()).isAfter(details.scheduledArrivalTime());
                 });
     }
 

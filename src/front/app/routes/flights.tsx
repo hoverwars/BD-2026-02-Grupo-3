@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { Plane, Search } from "lucide-react";
 
+import { FlightTime } from "~/components/flight-time";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -34,6 +35,7 @@ type Flight = {
     departureTime: string;
     scheduledDepartureTime: string;
     arrivalTime: string;
+    scheduledArrivalTime: string;
     price: number;
     status: string;
     company: string;
@@ -282,24 +284,13 @@ export default function Flights() {
                                         {flight.originCode}
                                     </p>
                                     <p>{flight.originCity}</p>
-                                    {flight.status === DELAYED ? (
-                                        <dl className="text-sm">
-                                            <div className="flex gap-1 text-muted-foreground">
-                                                <dt>{t("flights.scheduledDeparture")}:</dt>
-                                                <dd className="line-through">
-                                                    {flight.scheduledDepartureTime.slice(0, 5)}
-                                                </dd>
-                                            </div>
-                                            <div className="flex gap-1 font-semibold">
-                                                <dt>{t("flights.actualDeparture")}:</dt>
-                                                <dd>{flight.departureTime.slice(0, 5)}</dd>
-                                            </div>
-                                        </dl>
-                                    ) : (
-                                        <p className="text-muted-foreground">
-                                            {flight.departureTime.slice(0, 5)}
-                                        </p>
-                                    )}
+                                    <p className="text-muted-foreground [&_strong]:text-foreground">
+                                        <FlightTime
+                                            kind="departure"
+                                            time={flight.departureTime}
+                                            scheduledTime={flight.scheduledDepartureTime}
+                                        />
+                                    </p>
                                 </div>
 
                                 <Plane className="mt-1.5 size-6 text-primary" />
@@ -309,8 +300,12 @@ export default function Flights() {
                                         {flight.destinationCode}
                                     </p>
                                     <p>{flight.destinationCity}</p>
-                                    <p className="text-muted-foreground">
-                                        {flight.arrivalTime.slice(0, 5)}
+                                    <p className="text-muted-foreground [&_strong]:text-foreground">
+                                        <FlightTime
+                                            kind="arrival"
+                                            time={flight.arrivalTime}
+                                            scheduledTime={flight.scheduledArrivalTime}
+                                        />
                                     </p>
                                 </div>
 

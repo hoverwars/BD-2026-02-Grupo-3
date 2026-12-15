@@ -13,10 +13,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Ticket } from "~/components/ui/ticket";
 import i18n from "~/i18n";
 import {
-  delayedFrom,
   formatDate,
   formatTime,
   gateCode,
+  isDelayed,
   loadClientFlights,
   type ClientFlight,
 } from "~/lib/client-flights";
@@ -43,7 +43,6 @@ export function shouldRevalidate({
 
 function FlightTicket({ flight }: { flight: ClientFlight }) {
   const { t } = useTranslation();
-  const scheduled = delayedFrom(flight);
   // The label replaces the content of the link, so it has to mention the delay too.
   const label = [
     t("myFlights.openDetails", {
@@ -51,8 +50,13 @@ function FlightTicket({ flight }: { flight: ClientFlight }) {
       to: flight.arrival.city,
       date: formatDate(flight.date),
     }),
-    scheduled &&
-      t("myFlights.delayed", { scheduled, actual: formatTime(flight.departureTime) }),
+    isDelayed(flight) &&
+      t("myFlights.delayed", {
+        scheduledDeparture: formatTime(flight.scheduledDepartureTime),
+        departure: formatTime(flight.departureTime),
+        scheduledArrival: formatTime(flight.scheduledArrivalTime),
+        arrival: formatTime(flight.arrivalTime),
+      }),
   ];
 
   return (
@@ -66,12 +70,13 @@ function FlightTicket({ flight }: { flight: ClientFlight }) {
           code: flight.departure.airportCode,
           city: flight.departure.city,
           time: formatTime(flight.departureTime),
-          scheduledTime: scheduled,
+          scheduledTime: formatTime(flight.scheduledDepartureTime),
         }}
         to={{
           code: flight.arrival.airportCode,
           city: flight.arrival.city,
           time: formatTime(flight.arrivalTime),
+          scheduledTime: formatTime(flight.scheduledArrivalTime),
         }}
         flight={`${flight.company} · ${flight.routeNumber}`}
         date={formatDate(flight.date)}

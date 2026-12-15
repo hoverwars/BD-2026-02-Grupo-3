@@ -177,6 +177,7 @@ public class JdbcPurchaseRepository implements IPurchaseRepository {
                         rs.getObject("salida", LocalTime.class),
                         rs.getObject("salidaPlaneada", LocalTime.class),
                         rs.getObject("llegada", LocalTime.class),
+                        rs.getObject("llegadaPlaneada", LocalTime.class),
                         rs.getString("numeroRuta"),
                         rs.getString("compania"),
                         rs.getString("origen"),

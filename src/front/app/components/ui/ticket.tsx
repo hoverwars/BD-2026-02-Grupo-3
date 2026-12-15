@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next"
 import { Plane } from "lucide-react"
 import { cn } from "cn"
 
+import { FlightTime } from "~/components/flight-time"
+
 type Endpoint = {
   code: string
   city: string
@@ -23,16 +25,10 @@ type TicketProps = {
   className?: string
 }
 
-function Time({ time, scheduledTime }: Endpoint) {
-  const { t } = useTranslation()
-  if (!scheduledTime) return <>{time}</>
+function Time({ time, scheduledTime, kind }: Endpoint & { kind: "departure" | "arrival" }) {
   return (
-    // Both times wrap together on narrow screens.
-    <span className="inline-block whitespace-nowrap">
-      <span className="sr-only">{t("flights.scheduledDeparture")}: </span>
-      <s>{scheduledTime}</s>{" "}
-      <span className="sr-only">{t("flights.actualDeparture")}: </span>
-      <strong className="text-foreground">{time}</strong>
+    <span className="[&_strong]:text-foreground">
+      <FlightTime time={time} scheduledTime={scheduledTime} kind={kind} />
     </span>
   )
 }
@@ -83,7 +79,7 @@ function Ticket({
               {from.code}
             </p>
             <p className="text-muted-foreground mt-1 text-sm">
-              {from.city} · <Time {...from} />
+              {from.city} · <Time {...from} kind="departure" />
             </p>
           </div>
           <div className="flex min-w-12 flex-1 items-center gap-2">
@@ -98,7 +94,7 @@ function Ticket({
               {to.code}
             </p>
             <p className="text-muted-foreground mt-1 text-sm">
-              {to.city} · <Time {...to} />
+              {to.city} · <Time {...to} kind="arrival" />
             </p>
           </div>
         </div>

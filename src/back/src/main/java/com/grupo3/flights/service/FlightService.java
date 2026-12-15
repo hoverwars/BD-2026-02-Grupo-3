@@ -43,7 +43,7 @@ public class FlightService implements IFlightService {
 
     private static FlightDetails toDetails(FlightDetailsEntity entity) {
         return new FlightDetails(entity.id(), entity.routeNumber(), entity.date(), entity.departureTime(),
-                entity.arrivalTime(), entity.price(), entity.status(), entity.company(), entity.originCode(),
+                entity.scheduledDepartureTime(), entity.arrivalTime(), entity.scheduledArrivalTime(), entity.price(), entity.status(), entity.company(), entity.originCode(),
                 entity.originCity(), entity.destinationCode(), entity.destinationCity());
     }
 
