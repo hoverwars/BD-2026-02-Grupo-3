@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import com.grupo3.flights.model.FlightSort;
+import com.grupo3.flights.model.FlightSearchCriteria;
+import java.util.List;
+import java.time.LocalDateTime;
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +53,7 @@ class JdbcRepositoriesTest {
         jdbc.sql("UPDATE Vuelo SET estado = 'Cancelado' WHERE ruta = 'AN001' AND fecha = :date")
                 .param("date", tomorrow).update();
 
-        assertThat(flights.findDailyPrices("BOG", "MDE", tomorrow, tomorrow.plusDays(1)))
+        assertThat(flights.findDailyPrices("BOG", "MDE", tomorrow, tomorrow.plusDays(1), tomorrow.atStartOfDay()))
                 .hasSize(2)
                 .first()
                 .satisfies(day -> {
@@ -56,6 +61,38 @@ class JdbcRepositoriesTest {
                     assertThat(day.lowestPrice()).isEqualByComparingTo("200000");
                     assertThat(day.flights()).isEqualTo(2);
                 });
+    }
+
+    @Test
+    void departedFlightsAreNeitherListedNorPriced() {
+        LocalDate tomorrow = jdbc.sql("SELECT CURRENT_DATE + INTERVAL 1 DAY").query(LocalDate.class).single();
+        LocalDateTime noon = tomorrow.atTime(12, 0);
+        jdbc.sql("UPDATE Vuelo SET estado = 'Cancelado' WHERE fecha = :date").param("date", tomorrow).update();
+        departAt("AN001", tomorrow, "11:59:59");
+        departAt("AN003", tomorrow, "12:00:00");
+        departAt("AN004", tomorrow, "12:00:01");
+        price("AN004", 300000);
+
+        var criteria = new FlightSearchCriteria("BOG", "MDE", tomorrow, null, FlightSort.PRICE);
+        int later = jdbc.sql("SELECT idVuelo FROM Vuelo WHERE ruta = 'AN004' AND fecha = :date")
+                .param("date", tomorrow).query(Integer.class).single();
+
+        assertThat(flights.searchItineraries(criteria, Duration.ofMinutes(45), noon))
+                .containsExactly(List.of(later));
+        assertThat(flights.findDailyPrices("BOG", "MDE", tomorrow, tomorrow, noon))
+                .singleElement()
+                .satisfies(day -> {
+                    assertThat(day.lowestPrice()).isEqualByComparingTo("300000");
+                    assertThat(day.flights()).isEqualTo(1);
+                });
+    }
+
+    private void departAt(String route, LocalDate date, String time) {
+        jdbc.sql("""
+                UPDATE Vuelo SET estado = 'Programado', salidaReal = :time
+                WHERE ruta = :route AND fecha = :date
+                """)
+                .param("time", time).param("route", route).param("date", date).update();
     }
 
     private void price(String route, int price) {

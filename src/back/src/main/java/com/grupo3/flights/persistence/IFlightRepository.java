@@ -2,6 +2,7 @@ package com.grupo3.flights.persistence;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -18,15 +19,18 @@ public interface IFlightRepository {
     List<FlightDetailsEntity> findByIds(Collection<Integer> flightIds);
 
     /**
-     * Journeys on sale with at most two connections, cheapest first.
+     * Journeys on sale with at most two connections, in the order of the criteria. Only flights
+     * departing after {@code now}, delay included.
      *
      * @return the flight ids of each journey, in travel order
      */
-    List<List<Integer>> searchItineraries(FlightSearchCriteria criteria, Duration minLayover);
+    List<List<Integer>> searchItineraries(FlightSearchCriteria criteria, Duration minLayover,
+            LocalDateTime now);
 
     /**
      * Cheapest direct flight on sale of each day between two dates, both included, oldest first.
-     * A day without such a flight is left out.
+     * A day without such a flight is left out. Only flights departing after {@code now}.
      */
-    List<DailyPriceEntity> findDailyPrices(String origin, String destination, LocalDate from, LocalDate to);
+    List<DailyPriceEntity> findDailyPrices(String origin, String destination, LocalDate from, LocalDate to,
+            LocalDateTime now);
 }
