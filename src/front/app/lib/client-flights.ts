@@ -52,6 +52,17 @@ export type ClientTicket = {
 
 export type ClientFlights = { upcoming: ClientTicket[]; past: ClientTicket[] };
 
+/** Totals of the tickets of the client, as returned by GET /api/purchases/summary. */
+export type PurchaseSummary = {
+  tickets: number;
+  totalSpent: number;
+  averagePrice: number;
+  highestPrice: number;
+};
+
+/** A city with at least two tickets, as returned by GET /api/purchases/frequent-destinations. */
+export type FrequentDestination = { code: string; city: string; visits: number };
+
 export async function loadClientFlights(): Promise<ClientFlights> {
   await requireClient();
   return api<ClientFlights>("/purchases");

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.grupo3.flights.model.Airport;
+import com.grupo3.flights.model.DailyPrice;
 import com.grupo3.flights.model.Itinerary;
 import com.grupo3.flights.service.IFlightService;
 
@@ -56,5 +57,14 @@ public class FlightController {
 
         return flightService.search(
                 origin, destination, date, maxPrice);
+    }
+
+    @GetMapping("/flights/prices")
+    public List<DailyPrice> prices(
+            @RequestParam(name = "origin", required = false) String origin,
+            @RequestParam(name = "destination", required = false) String destination,
+            @RequestParam(name = "date", required = false) String date) {
+
+        return flightService.findDailyPrices(origin, destination, date);
     }
 }

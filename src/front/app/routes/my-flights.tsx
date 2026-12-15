@@ -8,10 +8,13 @@ import {
 import { PlaneTakeoff, TicketsPlane } from "lucide-react";
 
 import { FlightStatusBadge } from "~/components/flight-status-badge";
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Card, CardContent } from "~/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Ticket } from "~/components/ui/ticket";
 import i18n from "~/i18n";
+import { api } from "~/lib/api";
 import {
   airportCodes,
   formatDate,
@@ -20,6 +23,8 @@ import {
   isDelayed,
   loadClientFlights,
   type ClientTicket,
+  type FrequentDestination,
+  type PurchaseSummary,
 } from "~/lib/client-flights";
 import { journeyStatus } from "~/lib/flights";
 import { formatCOP } from "~/lib/format";
@@ -28,8 +33,14 @@ export function meta() {
   return [{ title: i18n.t("myFlights.metaTitle") }];
 }
 
-export function clientLoader() {
-  return loadClientFlights();
+export async function clientLoader() {
+  // First, because it redirects a visitor who is not logged in.
+  const flights = await loadClientFlights();
+  const [summary, destinations] = await Promise.all([
+    api<PurchaseSummary>("/purchases/summary"),
+    api<FrequentDestination[]>("/purchases/frequent-destinations"),
+  ]);
+  return { ...flights, summary, destinations };
 }
 
 // Switching tabs only changes the URL: the flights are already loaded.
@@ -127,9 +138,51 @@ function FlightList({ tickets, empty }: { tickets: ClientTicket[]; empty: string
   );
 }
 
+function Summary({
+  summary,
+  destinations,
+}: {
+  summary: PurchaseSummary;
+  destinations: FrequentDestination[];
+}) {
+  const { t } = useTranslation();
+  const figures = [
+    { label: t("myFlights.summary.tickets"), value: summary.tickets },
+    { label: t("myFlights.summary.totalSpent"), value: formatCOP(summary.totalSpent) },
+    { label: t("myFlights.summary.averagePrice"), value: formatCOP(summary.averagePrice) },
+    { label: t("myFlights.summary.highestPrice"), value: formatCOP(summary.highestPrice) },
+  ];
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {figures.map(({ label, value }) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="font-heading text-xl font-bold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {destinations.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold">{t("myFlights.frequentDestinations")}</h2>
+            {destinations.map(({ code, city, visits }) => (
+              <Badge key={code} variant="secondary">
+                {city} ({code}) · {t("myFlights.visits", { count: visits })}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function MyFlights() {
   const { t } = useTranslation();
-  const { upcoming, past } = useLoaderData<typeof clientLoader>();
+  const { upcoming, past, summary, destinations } = useLoaderData<typeof clientLoader>();
   // The tab is kept in the URL, so coming back from a flight reopens it.
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") === "past" ? "past" : "upcoming";
@@ -147,6 +200,8 @@ export default function MyFlights() {
         </h1>
         <p className="text-muted-foreground">{t("myFlights.description")}</p>
       </header>
+
+      {summary.tickets > 0 && <Summary summary={summary} destinations={destinations} />}
 
       <Tabs
         value={tab}

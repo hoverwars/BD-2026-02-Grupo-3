@@ -24,6 +24,21 @@ CREATE USER 'flights'@'%' IDENTIFIED BY 'flights';
 GRANT ALL PRIVILEGES ON aviacion.* TO 'flights'@'%';
 ```
 
+The migrations create a trigger. With the binary log enabled (the MySQL default), the server only lets
+the `flights` user do it after this statement, run as `root`:
+
+```sql
+SET PERSIST log_bin_trust_function_creators = 1;
+```
+
+If the application already failed to start on migration `V12` (error 1419), also remove what that
+attempt left before starting it again:
+
+```sql
+DROP TABLE aviacion.HistorialRetraso;
+DELETE FROM aviacion.flyway_schema_history WHERE version = '12';
+```
+
 Override the defaults with environment variables:
 
 | Variable      | Default     |

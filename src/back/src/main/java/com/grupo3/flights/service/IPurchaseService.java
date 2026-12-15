@@ -1,8 +1,12 @@
 package com.grupo3.flights.service;
 
+import java.util.List;
+
 import com.grupo3.flights.model.ClientFlights;
+import com.grupo3.flights.model.FrequentDestination;
 import com.grupo3.flights.model.PurchaseReceipt;
 import com.grupo3.flights.model.PurchaseRequest;
+import com.grupo3.flights.model.PurchaseSummary;
 
 public interface IPurchaseService {
 
@@ -23,4 +27,10 @@ public interface IPurchaseService {
 
     /** The flights bought by a client, with boarding details and luggage. */
     ClientFlights findFlights(int clientId);
+
+    /** Totals of the tickets of a client. */
+    PurchaseSummary summarize(int clientId);
+
+    /** Cities the client has bought at least two tickets to, most visited first. */
+    List<FrequentDestination> findFrequentDestinations(int clientId);
 }

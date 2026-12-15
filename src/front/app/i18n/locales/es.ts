@@ -102,6 +102,9 @@ export default {
     stops_one: "{{count}} escala",
     stops_other: "{{count}} escalas",
     layover: "Escala en {{city}}",
+    priceCalendar: "Precio más bajo en vuelos directos",
+    directFlights_one: "{{count}} vuelo",
+    directFlights_other: "{{count}} vuelos",
   },
   checkout: {
     metaTitle: "Vuelos - Comprar vuelo",
@@ -145,6 +148,15 @@ export default {
     notFound: "No encontramos este vuelo entre tus compras.",
     delayed:
       "Retrasado: salida antes {{scheduledDeparture}}, ahora {{departure}}; llegada antes {{scheduledArrival}}, ahora {{arrival}}",
+    summary: {
+      tickets: "Boletos",
+      totalSpent: "Total gastado",
+      averagePrice: "Precio promedio",
+      highestPrice: "Boleto más caro",
+    },
+    frequentDestinations: "Destinos frecuentes",
+    visits_one: "{{count}} viaje",
+    visits_other: "{{count}} viajes",
     itinerary: "Itinerario",
     via: "con escala en {{cities}}",
     flightOf: "Vuelo {{number}} de {{total}}",

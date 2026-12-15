@@ -38,6 +38,18 @@ The response is a list of journeys. `flights` is in travel order, `price` is the
 ]
 ```
 
+## Price calendar
+
+`GET /api/flights/prices?origin=BOG&destination=MDE&date=2026-12-20`
+
+For each of the 14 days starting on `date`, the cheapest direct flight on sale and the number of
+direct flights. Connecting journeys are not counted, and a day without a direct flight is left out.
+The three parameters are required and checked like those of the search.
+
+```json
+[{ "date": "2026-12-20", "lowestPrice": 189000, "flights": 3 }]
+```
+
 ## One journey
 
 `GET /api/itineraries?flights=42,51`
@@ -77,6 +89,9 @@ Migration V5 adds composite indexes for airport pairs and flight search filters.
 
 Migration V8 adds the `ev_generar_retrasos` event: every 5 minutes it randomly delays some of the
 flights departing within the next 2 hours, by 15 to 120 minutes.
+
+Migration V12 adds the trigger `trg_vuelo_retraso`: each change of departure time of a flight is kept
+in the table `HistorialRetraso`, with the previous and new departure and arrival times.
 
 ## Responses
 

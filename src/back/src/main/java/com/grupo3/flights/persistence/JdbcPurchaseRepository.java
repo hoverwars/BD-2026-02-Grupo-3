@@ -15,7 +15,9 @@ import org.springframework.stereotype.Repository;
 
 import com.grupo3.flights.model.ClientFlightRowEntity;
 import com.grupo3.flights.model.FlightSaleEntity;
+import com.grupo3.flights.model.FrequentDestinationEntity;
 import com.grupo3.flights.model.InvoiceEntity;
+import com.grupo3.flights.model.PurchaseSummaryEntity;
 import com.grupo3.flights.model.SegmentEntity;
 import com.grupo3.flights.model.TicketEntity;
 
@@ -196,6 +198,50 @@ public class JdbcPurchaseRepository implements IPurchaseRepository {
                         rs.getBigDecimal("largo"),
                         rs.getBigDecimal("ancho"),
                         rs.getBigDecimal("altura")))
+                .list();
+    }
+
+    @Override
+    public PurchaseSummaryEntity summarize(int clientId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) AS boletos,
+                       COALESCE(SUM(precio), 0) AS total,
+                       COALESCE(ROUND(AVG(precio)), 0) AS promedio,
+                       COALESCE(MAX(precio), 0) AS maximo
+                FROM Boleto
+                WHERE cliente = :clientId
+                """)
+                .param("clientId", clientId)
+                .query((rs, rowNum) -> new PurchaseSummaryEntity(
+                        rs.getInt("boletos"),
+                        rs.getBigDecimal("total"),
+                        rs.getBigDecimal("promedio"),
+                        rs.getBigDecimal("maximo")))
+                .single();
+    }
+
+    @Override
+    public List<FrequentDestinationEntity> findFrequentDestinations(int clientId) {
+        // Segments are inserted in travel order: the highest id is the last flight of the ticket.
+        return jdbc.sql("""
+                SELECT a.codigo_IATA, a.ciudad, COUNT(*) AS visitas
+                FROM Boleto b
+                JOIN Trayecto t ON t.idTrayecto = (SELECT MAX(u.idTrayecto)
+                                                   FROM Trayecto u
+                                                   WHERE u.boleto = b.idBoleto)
+                JOIN Vuelo v ON v.idVuelo = t.trayecto
+                JOIN Ruta r ON r.numeroRuta = v.ruta
+                JOIN Aeropuerto a ON a.codigo_IATA = r.aeropuertaLlegada
+                WHERE b.cliente = :clientId
+                GROUP BY a.codigo_IATA, a.ciudad
+                HAVING COUNT(*) >= 2
+                ORDER BY visitas DESC, a.ciudad
+                """)
+                .param("clientId", clientId)
+                .query((rs, rowNum) -> new FrequentDestinationEntity(
+                        rs.getString("codigo_IATA"),
+                        rs.getString("ciudad"),
+                        rs.getInt("visitas")))
                 .list();
     }
 }
