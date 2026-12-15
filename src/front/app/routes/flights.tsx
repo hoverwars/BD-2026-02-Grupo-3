@@ -13,6 +13,7 @@ import {
     CardHeader,
     CardTitle,
     CardDescription,
+    CardFooter,
 } from "~/components/ui/card";
 
 import { api, ApiError } from "~/lib/api";
@@ -327,6 +328,15 @@ export default function Flights() {
                             </div>
 
                         </CardContent>
+
+                        <CardFooter className="justify-end">
+                            <Button
+                                nativeButton={false}
+                                render={<Link to={`/checkout/${flight.id}`} />}
+                            >
+                                {t("flights.buy")}
+                            </Button>
+                        </CardFooter>
                     </Card>
                 ))}
             </section>

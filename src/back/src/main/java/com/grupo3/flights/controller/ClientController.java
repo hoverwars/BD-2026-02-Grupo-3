@@ -21,8 +21,6 @@ import com.grupo3.flights.service.IClientService;
 @RequestMapping("/api/clients")
 public class ClientController {
 
-    private static final String CLIENT_ID = "clientId";
-
     private final IClientService clientService;
 
     public ClientController(IClientService clientService) {
@@ -33,14 +31,14 @@ public class ClientController {
     @ResponseStatus(HttpStatus.CREATED)
     public ClientProfile register(@RequestBody ClientRegistration registration, HttpServletRequest request) {
         ClientProfile client = clientService.register(registration);
-        openSession(request, client);
+        ClientSession.open(request, client.id());
         return client;
     }
 
     @PostMapping("/login")
     public ClientProfile login(@RequestBody LoginRequest login, HttpServletRequest request) {
         ClientProfile client = clientService.login(login.email(), login.password());
-        openSession(request, client);
+        ClientSession.open(request, client.id());
         return client;
     }
 
@@ -55,17 +53,7 @@ public class ClientController {
 
     @GetMapping("/me")
     public ClientProfile me(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null || !(session.getAttribute(CLIENT_ID) instanceof Integer clientId)) {
-            throw new NotAuthenticatedException();
-        }
-        return clientService.findById(clientId).orElseThrow(NotAuthenticatedException::new);
-    }
-
-    private static void openSession(HttpServletRequest request, ClientProfile client) {
-        HttpSession session = request.getSession();
-        // New id on login, so an id planted before it cannot be reused.
-        request.changeSessionId();
-        session.setAttribute(CLIENT_ID, client.id());
+        return clientService.findById(ClientSession.requireClientId(request))
+                .orElseThrow(NotAuthenticatedException::new);
     }
 }

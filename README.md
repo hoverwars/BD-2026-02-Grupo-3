@@ -27,6 +27,7 @@ Services and repositories sit behind interfaces and are injected through constru
 Interfaces are prefixed with `I` (`IClientService`), records live in `model/`, and those that map
 database rows are suffixed with `Entity`.
 Client accounts are served under `/api/clients` (see [doc/api/clients.md](doc/api/clients.md)).
+Tickets are bought through `/api/purchases`, with a fake payment (see [doc/api/purchases.md](doc/api/purchases.md)).
 
 **Run it** (requires JDK 25 only; Maven is provided by the Maven Wrapper):
 

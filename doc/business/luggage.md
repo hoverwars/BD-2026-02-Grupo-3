@@ -37,4 +37,5 @@ The component can be tested in the development component gallery.
 
 ## Scope
 
-The checkout integration depends on the implementation of the ticket purchase functionality. Luggage pricing is not defined in this implementation.
+Luggage is added on the checkout page and written in the purchase transaction
+(see [purchases.md](../api/purchases.md)). Luggage pricing is not defined: it does not change the total.

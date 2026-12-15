@@ -7,7 +7,8 @@
 | `/login`          | Client login                             |
 | `/home`           | Logged-in clients only                   |
 | `/dev/components` | Component gallery, development only      |
-| `/flights` | Logged-in clients only |
+| `/flights`        | Logged-in clients only                   |
+| `/checkout/:flightId` | Logged-in clients only: luggage, fake payment and invoice |
 
 A logged-in client who opens `/`, `/register` or `/login` is sent to `/home`.
 
