@@ -156,16 +156,18 @@ function Summary({
   return (
     <Card>
       <CardContent className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {figures.map(({ label, value }) => (
-            <div key={label}>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="font-heading text-xl font-bold">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        {summary.tickets > 0 && (
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {figures.map(({ label, value }) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="font-heading text-xl font-bold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
-        {destinations.length > 0 && (
+        {destinations.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold">{t("myFlights.frequentDestinations")}</h2>
             {destinations.map(({ code, city, visits }) => (
@@ -174,6 +176,8 @@ function Summary({
               </Badge>
             ))}
           </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("myFlights.noFrequentDestinations")}</p>
         )}
       </CardContent>
     </Card>
@@ -201,7 +205,7 @@ export default function MyFlights() {
         <p className="text-muted-foreground">{t("myFlights.description")}</p>
       </header>
 
-      {summary.tickets > 0 && <Summary summary={summary} destinations={destinations} />}
+      <Summary summary={summary} destinations={destinations} />
 
       <Tabs
         value={tab}

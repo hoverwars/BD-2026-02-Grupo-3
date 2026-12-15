@@ -19,6 +19,7 @@ Returns the list of airports ordered by city and IATA code.
 | destination | Yes | Destination airport IATA code |
 | date | Yes | Flight date (YYYY-MM-DD) |
 | maxPrice | No | Maximum price of the whole journey, in COP |
+| sort | No | `price` (default), `departure` (earliest first) or `departureDesc` (latest first) |
 
 Example:
 
@@ -42,7 +43,7 @@ The response is a list of journeys. `flights` is in travel order, `price` is the
 
 `GET /api/flights/prices?origin=BOG&destination=MDE&date=2026-12-20`
 
-For each of the 14 days starting on `date`, the cheapest direct flight on sale and the number of
+For each of the 14 days starting on `date`, the cheapest direct flight on sale that has not departed and the number of
 direct flights. Connecting journeys are not counted, and a day without a direct flight is left out.
 The three parameters are required and checked like those of the search.
 
@@ -74,10 +75,13 @@ Returns the journey made of these flights, in travel order, shown on the checkou
 - Past dates are not accepted.
 - Maximum price must be a positive integer when provided.
 - Only scheduled (`Programado`) and delayed (`Retrasado`) flights are returned.
+- A flight that has departed, delay included, is neither listed nor counted in the price calendar.
 - `departureTime` and `arrivalTime` are the actual times, delay included.
 - `scheduledDepartureTime` and `scheduledArrivalTime` are the times planned by the route. Both
   endpoints return them.
-- Results are ordered by ascending price, number of flights, departure and flight identifiers.
+- With `sort=price`, results are ordered by ascending price, number of flights, departure and flight
+  identifiers. With `departure` and `departureDesc`, they are ordered by departure of the first flight
+  (ascending or descending), then price, number of flights and identifiers.
 - A search without matching journeys returns an empty list.
 
 ## Database
@@ -96,4 +100,4 @@ in the table `HistorialRetraso`, with the previous and new departure and arrival
 ## Responses
 
 - 200: Successful query.
-- 400: Invalid search parameters.
+- 400: Invalid search parameters (`INVALID_SORT` for an unknown `sort`).

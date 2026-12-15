@@ -53,10 +53,14 @@ public class FlightController {
 
             @RequestParam(
                     name = "maxPrice",
-                    required = false) String maxPrice) {
+                    required = false) String maxPrice,
+
+            @RequestParam(
+                    name = "sort",
+                    required = false) String sort) {
 
         return flightService.search(
-                origin, destination, date, maxPrice);
+                origin, destination, date, maxPrice, sort);
     }
 
     @GetMapping("/flights/prices")

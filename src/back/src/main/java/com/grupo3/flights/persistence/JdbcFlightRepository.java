@@ -2,6 +2,7 @@ package com.grupo3.flights.persistence;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -75,7 +76,8 @@ public class JdbcFlightRepository
     }
 
     @Override
-    public List<DailyPriceEntity> findDailyPrices(String origin, String destination, LocalDate from, LocalDate to) {
+    public List<DailyPriceEntity> findDailyPrices(String origin, String destination, LocalDate from, LocalDate to,
+            LocalDateTime now) {
         return jdbc.sql("""
                 SELECT v.fecha, MIN(v.precio) AS precioMinimo, COUNT(*) AS vuelos
                 FROM Vuelo v
@@ -84,6 +86,7 @@ public class JdbcFlightRepository
                   AND r.aeropuertaLlegada = :destination
                   AND v.fecha BETWEEN :from AND :to
                   AND v.estado IN ('Programado', 'Retrasado')
+                  AND TIMESTAMP(v.fecha, v.salidaReal) > :now
                 GROUP BY v.fecha
                 ORDER BY v.fecha
                 """)
@@ -91,6 +94,7 @@ public class JdbcFlightRepository
                 .param("destination", destination)
                 .param("from", from)
                 .param("to", to)
+                .param("now", now)
                 .query((rs, rowNum) -> new DailyPriceEntity(
                         rs.getObject("fecha", LocalDate.class),
                         rs.getBigDecimal("precioMinimo"),
@@ -100,7 +104,8 @@ public class JdbcFlightRepository
 
     /** One query per number of flights (1, 2 and 3), joined end to end on their airports. */
     @Override
-    public List<List<Integer>> searchItineraries(FlightSearchCriteria criteria, Duration minLayover) {
+    public List<List<Integer>> searchItineraries(FlightSearchCriteria criteria, Duration minLayover,
+            LocalDateTime now) {
 
         String sql = """
                 WITH disponibles AS (
@@ -111,6 +116,7 @@ public class JdbcFlightRepository
                     JOIN Ruta r ON r.numeroRuta = v.ruta
                     WHERE v.fecha = :date
                       AND v.estado IN ('Programado', 'Retrasado')
+                      AND TIMESTAMP(v.fecha, v.salidaReal) > :now
                 )
                 SELECT vuelo1, vuelo2, vuelo3
                 FROM (
@@ -152,13 +158,18 @@ public class JdbcFlightRepository
             sql += " WHERE total <= :maxPrice ";
         }
 
-        sql += " ORDER BY total, vuelos, salida, vuelo1, vuelo2, vuelo3";
+        sql += " ORDER BY " + switch (criteria.sort()) {
+            case PRICE -> "total, vuelos, salida";
+            case DEPARTURE -> "salida, total, vuelos";
+            case DEPARTURE_DESC -> "salida DESC, total, vuelos";
+        } + ", vuelo1, vuelo2, vuelo3";
 
         var statement = jdbc.sql(sql)
                 .param("origin", criteria.origin())
                 .param("destination", criteria.destination())
                 .param("date", criteria.date())
-                .param("minLayover", minLayover.toSeconds());
+                .param("minLayover", minLayover.toSeconds())
+                .param("now", now);
 
         if (criteria.maxPrice() != null) {
             statement.param("maxPrice", criteria.maxPrice());

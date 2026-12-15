@@ -172,6 +172,31 @@ class FlightControllerTest {
     }
 
     @Test
+    void sortsByPriceOrByDeparture() throws Exception {
+        onlyFlights();
+        fly("AN001", "06:00", "07:00", 300000);
+        fly("AN003", "09:00", "10:00", 100000);
+        fly("AN004", "12:00", "13:00", 200000);
+
+        sorted("price").andExpect(jsonPath("$[*].flights[0].routeNumber", contains("AN003", "AN004", "AN001")));
+        sorted("departure")
+                .andExpect(jsonPath("$[*].flights[0].routeNumber", contains("AN001", "AN003", "AN004")));
+        sorted("departureDesc")
+                .andExpect(jsonPath("$[*].flights[0].routeNumber", contains("AN004", "AN003", "AN001")));
+    }
+
+    @Test
+    void rejectsAnUnknownSort() throws Exception {
+        mockMvc.perform(get("/api/flights")
+                        .param("origin", "BOG")
+                        .param("destination", "MDE")
+                        .param("date", date.toString())
+                        .param("sort", "company"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SORT"));
+    }
+
+    @Test
     void offersUpToTwoConnections() throws Exception {
         onlyFlights();
         fly("AN001", "06:00", "07:00", 100000);
@@ -263,6 +288,15 @@ class FlightControllerTest {
                         .param("origin", origin)
                         .param("destination", destination)
                         .param("date", date.toString()))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions sorted(String sort) throws Exception {
+        return mockMvc.perform(get("/api/flights")
+                        .param("origin", "BOG")
+                        .param("destination", "MDE")
+                        .param("date", date.toString())
+                        .param("sort", sort))
                 .andExpect(status().isOk());
     }
 

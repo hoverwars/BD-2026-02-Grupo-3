@@ -6,5 +6,6 @@ public record FlightSearchCriteria(
         String origin,
         String destination,
         LocalDate date,
-        Long maxPrice
+        Long maxPrice,
+        FlightSort sort
 ) {}

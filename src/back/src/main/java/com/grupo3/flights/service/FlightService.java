@@ -3,7 +3,9 @@ package com.grupo3.flights.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -18,6 +20,7 @@ import com.grupo3.flights.model.DailyPrice;
 import com.grupo3.flights.model.FlightDetails;
 import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
+import com.grupo3.flights.model.FlightSort;
 import com.grupo3.flights.model.Itinerary;
 import com.grupo3.flights.persistence.IFlightRepository;
 
@@ -77,7 +80,8 @@ public class FlightService implements IFlightService {
             String origin,
             String destination,
             String date,
-            String maxPrice) {
+            String maxPrice,
+            String sort) {
 
         origin = normalizeAirport(origin, "origin");
         destination = normalizeAirport(
@@ -91,6 +95,7 @@ public class FlightService implements IFlightService {
 
         LocalDate flightDate = parseDate(date);
         Long price = parsePrice(maxPrice);
+        FlightSort order = parseSort(sort);
 
         validateAirports(origin, destination);
 
@@ -99,8 +104,10 @@ public class FlightService implements IFlightService {
                         origin,
                         destination,
                         flightDate,
-                        price),
-                ItineraryValidator.MIN_LAYOVER);
+                        price,
+                        order),
+                ItineraryValidator.MIN_LAYOVER,
+                now());
         if (itineraries.isEmpty()) {
             return List.of();
         }
@@ -123,9 +130,15 @@ public class FlightService implements IFlightService {
         LocalDate from = parseDate(date);
         validateAirports(origin, destination);
 
-        return flights.findDailyPrices(origin, destination, from, from.plusDays(PRICE_CALENDAR_DAYS - 1)).stream()
+        LocalDate to = from.plusDays(PRICE_CALENDAR_DAYS - 1);
+        return flights.findDailyPrices(origin, destination, from, to, now()).stream()
                 .map(day -> new DailyPrice(day.date(), day.lowestPrice(), day.flights()))
                 .toList();
+    }
+
+    /** A flight leaving at this time or earlier has departed, delay included. */
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     }
 
     private void validateAirports(String origin, String destination) {
@@ -190,6 +203,21 @@ public class FlightService implements IFlightService {
                     ErrorCode.INVALID_FLIGHT_DATE,
                     "date");
         }
+    }
+
+    private FlightSort parseSort(String value) {
+
+        if (value == null || value.isBlank()) {
+            return FlightSort.PRICE;
+        }
+
+        return switch (value) {
+            case "price" -> FlightSort.PRICE;
+            case "departure" -> FlightSort.DEPARTURE;
+            case "departureDesc" -> FlightSort.DEPARTURE_DESC;
+            default -> throw new BusinessException(
+                    ErrorCode.INVALID_SORT, "sort");
+        };
     }
 
     private Long parsePrice(String value) {

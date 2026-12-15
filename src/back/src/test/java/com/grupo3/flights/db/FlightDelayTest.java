@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.grupo3.flights.model.FlightSearchCriteria;
+import com.grupo3.flights.model.FlightSort;
 import com.grupo3.flights.persistence.IFlightRepository;
 
 /**
@@ -106,12 +108,15 @@ class FlightDelayTest {
                                 rs.getString("aeropuertaSalida"),
                                 rs.getString("aeropuertaLlegada"),
                                 rs.getObject("fecha", LocalDate.class),
-                                null)
+                                null,
+                                FlightSort.PRICE)
                 })
                 .single();
 
         int flightId = (int) flight[0];
-        assertThat(flightRepository.searchItineraries((FlightSearchCriteria) flight[1], Duration.ofMinutes(45)))
+        // The time the database session is frozen at.
+        LocalDateTime now = ((FlightSearchCriteria) flight[1]).date().atTime(7, 0);
+        assertThat(flightRepository.searchItineraries((FlightSearchCriteria) flight[1], Duration.ofMinutes(45), now))
                 .contains(List.of(flightId));
 
         assertThat(flightRepository.findByIds(List.of(flightId)))

@@ -22,6 +22,10 @@ import { requireClient } from "~/lib/session";
 import { formatCOP } from "~/lib/format";
 import i18n from "~/i18n";
 
+const SORTS = ["price", "departure", "departureDesc"] as const;
+
+type Sort = (typeof SORTS)[number];
+
 type Airport = {
     code: string;
     name: string;
@@ -170,6 +174,7 @@ export default function Flights() {
     const [prices, setPrices] = useState<DailyPrice[]>([]);
     const [searched, setSearched] = useState<URLSearchParams | null>(null);
     const formRef = useRef<HTMLFormElement>(null);
+    const [sort, setSort] = useState<Sort>("price");
 
     /** The calendar is only a help: the search works without it. */
     async function loadPrices(params: URLSearchParams) {
@@ -201,6 +206,8 @@ export default function Flights() {
             }
         }
 
+        params.set("sort", sort);
+
         setPrices([]);
         void loadPrices(params);
         void findItineraries(params);
@@ -215,6 +222,14 @@ export default function Flights() {
         if (input instanceof HTMLInputElement) {
             input.value = date;
         }
+        void findItineraries(params);
+    }
+
+    /** Runs the last search again in the new order. */
+    function changeSort(value: Sort) {
+        setSort(value);
+        const params = new URLSearchParams(searched ?? undefined);
+        params.set("sort", value);
         void findItineraries(params);
     }
 
@@ -387,10 +402,28 @@ export default function Flights() {
                 aria-busy={pending}
                 className="flex flex-col gap-4"
             >
-                {itineraries !== null && (
-                    <h2 className="font-heading text-2xl font-bold">
-                        {t("flights.results")} ({itineraries.length})
-                    </h2>
+                {searched !== null && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="font-heading text-2xl font-bold">
+                            {t("flights.results")}
+                            {itineraries !== null && ` (${itineraries.length})`}
+                        </h2>
+                        <label className="flex items-center gap-2 text-sm font-medium">
+                            <span className="shrink-0">{t("flights.sortBy")}</span>
+                            <select
+                                value={sort}
+                                disabled={pending}
+                                onChange={(event) => changeSort(event.target.value as Sort)}
+                                className={selectClass}
+                            >
+                                {SORTS.map((value) => (
+                                    <option key={value} value={value}>
+                                        {t(`flights.sort.${value}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
                 )}
 
                 {itineraries?.length === 0 && (
