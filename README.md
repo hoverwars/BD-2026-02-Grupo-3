@@ -61,3 +61,8 @@ npm run dev
 ```
 
 The app is served on `http://localhost:5173`. See [doc/dev/run_front.md](doc/dev/run_front.md) for details.
+
+
+### Deployment
+
+Every push to `main` deploys the application as Docker containers. See [doc/dev/deploy.md](doc/dev/deploy.md).

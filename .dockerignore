@@ -1,0 +1,7 @@
+**
+!src/front
+!src/back/pom.xml
+!src/back/src
+src/front/node_modules
+src/front/build
+src/front/.react-router
