@@ -18,8 +18,8 @@ public class ApiExceptionHandler {
             case EMAIL_ALREADY_USED, DOCUMENT_ALREADY_USED -> HttpStatus.CONFLICT;
             case INVALID_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
             case PAYMENT_DECLINED -> HttpStatus.PAYMENT_REQUIRED;
-            case FLIGHT_NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case FLIGHT_NOT_AVAILABLE, FLIGHT_FULL -> HttpStatus.CONFLICT;
+            case FLIGHT_NOT_FOUND, TICKET_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case FLIGHT_NOT_AVAILABLE, FLIGHT_FULL, TICKET_NOT_CANCELLABLE -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status).body(new ApiError(e.code().name(), e.field()));

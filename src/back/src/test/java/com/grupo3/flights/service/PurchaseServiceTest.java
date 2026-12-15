@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -30,6 +31,7 @@ import com.grupo3.flights.model.PaymentRequest;
 import com.grupo3.flights.model.PurchaseReceipt;
 import com.grupo3.flights.model.PurchaseRequest;
 import com.grupo3.flights.persistence.ILuggageRepository;
+import com.grupo3.flights.persistence.IPurchaseRepository;
 
 /** Not transactional: what matters here is what the purchase itself commits or rolls back. */
 @SpringBootTest
@@ -48,6 +50,9 @@ class PurchaseServiceTest {
 
     @MockitoSpyBean
     private ILuggageRepository luggageRepository;
+
+    @MockitoSpyBean
+    private IPurchaseRepository purchaseRepository;
 
     private int clientId;
     private int flightId;
@@ -165,6 +170,66 @@ class PurchaseServiceTest {
                     .param("plane", originalPlane).param("id", flightId).update();
             jdbc.sql("DELETE FROM Avion WHERE numAvion = 900").update();
             jdbc.sql("DELETE FROM ModeloAvion WHERE idModeloAvion = 900").update();
+        }
+    }
+
+    @Test
+    void cancellingDeletesOnlyTheRowsOfThatTicket() {
+        PurchaseReceipt cancelled = buy(ACCEPTED_CARD, List.of(CABIN_BAG, CABIN_BAG));
+        PurchaseReceipt kept = buy(ACCEPTED_CARD, List.of(CABIN_BAG));
+
+        service.cancel(clientId, cancelled.ticketId());
+
+        for (String table : List.of("Factura", "Boleto", "Trayecto", "Maleta")) {
+            assertThat(count(table)).as(table).isEqualTo(1);
+        }
+        assertThat(jdbc.sql("SELECT idBoleto FROM Boleto").query(Integer.class).single())
+                .isEqualTo(kept.ticketId());
+        assertThat(jdbc.sql("SELECT idFactura FROM Factura").query(Integer.class).single())
+                .isEqualTo(kept.invoiceId());
+        assertThat(buy(ACCEPTED_CARD, List.of()).seat()).isEqualTo(cancelled.seat());
+    }
+
+    @Test
+    void aFailingDeleteCancelsNothing() {
+        int ticketId = buy(ACCEPTED_CARD, List.of(CABIN_BAG)).ticketId();
+        doThrow(new DataAccessResourceFailureException("database lost"))
+                .when(purchaseRepository).deleteInvoice(anyInt());
+
+        assertThatThrownBy(() -> service.cancel(clientId, ticketId))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+
+        assertStillBought();
+    }
+
+    @Test
+    void anotherClientCannotCancelATicket() {
+        int ticketId = buy(ACCEPTED_CARD, List.of(CABIN_BAG)).ticketId();
+
+        assertRejected(ErrorCode.TICKET_NOT_FOUND, () -> service.cancel(clientId + 1, ticketId));
+
+        assertStillBought();
+    }
+
+    @Test
+    void aDepartedFlightCannotBeCancelled() {
+        int ticketId = buy(ACCEPTED_CARD, List.of(CABIN_BAG)).ticketId();
+        LocalDate date = jdbc.sql("SELECT fecha FROM Vuelo WHERE idVuelo = :id")
+                .param("id", flightId).query(LocalDate.class).single();
+        jdbc.sql("UPDATE Vuelo SET fecha = '2000-01-01' WHERE idVuelo = :id").param("id", flightId).update();
+
+        try {
+            assertRejected(ErrorCode.TICKET_NOT_CANCELLABLE, () -> service.cancel(clientId, ticketId));
+            assertStillBought();
+        } finally {
+            jdbc.sql("UPDATE Vuelo SET fecha = :date WHERE idVuelo = :id")
+                    .param("date", date).param("id", flightId).update();
+        }
+    }
+
+    private void assertStillBought() {
+        for (String table : List.of("Factura", "Boleto", "Trayecto", "Maleta")) {
+            assertThat(count(table)).as(table).isEqualTo(1);
         }
     }
 

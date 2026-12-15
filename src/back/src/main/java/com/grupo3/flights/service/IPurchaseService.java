@@ -13,6 +13,14 @@ public interface IPurchaseService {
      */
     PurchaseReceipt purchase(int clientId, PurchaseRequest request);
 
+    /**
+     * Cancels a ticket of a client, deleting its luggage, segments, ticket and invoice, all or
+     * nothing. The seats become free again.
+     *
+     * @throws BusinessException if nothing was cancelled
+     */
+    void cancel(int clientId, int ticketId);
+
     /** The flights bought by a client, with boarding details and luggage. */
     ClientFlights findFlights(int clientId);
 }

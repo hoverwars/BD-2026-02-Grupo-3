@@ -9,4 +9,6 @@ public interface ILuggageRepository {
             int ticketId,
             LuggageRequest luggage
     );
+
+    void deleteByTicket(int ticketId);
 }

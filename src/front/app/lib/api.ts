@@ -23,7 +23,7 @@ function toErrorCode(code: unknown): ErrorCode {
 /** Calls the backend. Rejects with an ApiError when the request fails. */
 export async function api<T>(
   path: string,
-  { method = "GET", body }: { method?: "GET" | "POST"; body?: unknown } = {},
+  { method = "GET", body }: { method?: "GET" | "POST" | "DELETE"; body?: unknown } = {},
 ): Promise<T> {
   let response: Response;
   try {

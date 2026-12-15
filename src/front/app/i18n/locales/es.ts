@@ -145,6 +145,13 @@ export default {
     purchase: "Tu compra",
     invoice: "Factura n.º",
     noLuggage: "Sin equipaje.",
+    cancel: "Cancelar vuelo",
+    cancelTitle: "¿Cancelar este vuelo?",
+    cancelDescription:
+      "Se eliminarán el boleto, el equipaje y la factura, y tu asiento quedará libre. Esta acción no se puede deshacer.",
+    cancelConfirm: "Sí, cancelar",
+    cancelling: "Cancelando...",
+    keep: "Conservar vuelo",
   },
   ticket: {
     seat: "Asiento",
@@ -198,5 +205,7 @@ export default {
     FLIGHT_NOT_FOUND: "Este vuelo no existe.",
     FLIGHT_NOT_AVAILABLE: "Este vuelo ya no está a la venta.",
     FLIGHT_FULL: "No quedan asientos en este vuelo.",
+    TICKET_NOT_FOUND: "Este boleto no existe o ya fue cancelado.",
+    TICKET_NOT_CANCELLABLE: "El vuelo ya salió y no se puede cancelar.",
   },
 } as const;
