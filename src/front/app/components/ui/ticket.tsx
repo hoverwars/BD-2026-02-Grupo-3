@@ -1,8 +1,15 @@
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 import { Plane } from "lucide-react"
 import { cn } from "cn"
 
-type Endpoint = { code: string; city: string; time: string }
+type Endpoint = {
+  code: string
+  city: string
+  time: string
+  /** Time planned before a delay, shown struck through next to the new one. */
+  scheduledTime?: string
+}
 
 type TicketProps = {
   from: Endpoint
@@ -14,6 +21,20 @@ type TicketProps = {
   price?: string
   status?: React.ReactNode
   className?: string
+}
+
+function Time({ time, scheduledTime }: Endpoint) {
+  const { t } = useTranslation()
+  if (!scheduledTime) return <>{time}</>
+  return (
+    // Both times wrap together on narrow screens.
+    <span className="inline-block whitespace-nowrap">
+      <span className="sr-only">{t("flights.scheduledDeparture")}: </span>
+      <s>{scheduledTime}</s>{" "}
+      <span className="sr-only">{t("flights.actualDeparture")}: </span>
+      <strong className="text-foreground">{time}</strong>
+    </span>
+  )
 }
 
 function Field({ label, value }: { label: string; value?: string }) {
@@ -40,6 +61,7 @@ function Ticket({
   status,
   className,
 }: TicketProps) {
+  const { t } = useTranslation()
   return (
     <div
       data-slot="ticket"
@@ -48,7 +70,7 @@ function Ticket({
         className
       )}
     >
-      <div className="flex flex-1 flex-col gap-5 p-6">
+      <div className="flex flex-1 flex-col justify-center gap-5 p-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-muted-foreground text-sm font-medium">
             {flight} · {date}
@@ -61,7 +83,7 @@ function Ticket({
               {from.code}
             </p>
             <p className="text-muted-foreground mt-1 text-sm">
-              {from.city} · {from.time}
+              {from.city} · <Time {...from} />
             </p>
           </div>
           <div className="flex min-w-12 flex-1 items-center gap-2">
@@ -76,7 +98,7 @@ function Ticket({
               {to.code}
             </p>
             <p className="text-muted-foreground mt-1 text-sm">
-              {to.city} · {to.time}
+              {to.city} · <Time {...to} />
             </p>
           </div>
         </div>
@@ -91,11 +113,11 @@ function Ticket({
         )}
       >
         <div className="flex gap-6 md:flex-col md:gap-3">
-          <Field label="Asiento" value={seat} />
-          <Field label="Puerta" value={gate} />
+          <Field label={t("ticket.seat")} value={seat} />
+          <Field label={t("ticket.gate")} value={gate} />
         </div>
         <div className="flex flex-col items-end gap-2 md:items-start">
-          <Field label="Tarifa" value={price} />
+          <Field label={t("ticket.fare")} value={price} />
           <span
             aria-hidden
             className="h-8 w-28 rounded-sm opacity-80 [background:repeating-linear-gradient(90deg,var(--foreground)_0_2px,transparent_2px_5px,var(--foreground)_5px_6px,transparent_6px_9px)]"

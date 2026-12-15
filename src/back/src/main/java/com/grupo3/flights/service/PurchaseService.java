@@ -4,15 +4,23 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.grupo3.flights.model.ClientFlight;
+import com.grupo3.flights.model.ClientFlightRowEntity;
+import com.grupo3.flights.model.ClientFlights;
 import com.grupo3.flights.model.FlightSaleEntity;
+import com.grupo3.flights.model.FlightStop;
 import com.grupo3.flights.model.InvoiceEntity;
+import com.grupo3.flights.model.Luggage;
 import com.grupo3.flights.model.LuggageRequest;
 import com.grupo3.flights.model.PaymentRequest;
 import com.grupo3.flights.model.PurchaseReceipt;
@@ -79,6 +87,41 @@ public class PurchaseService implements IPurchaseService {
 
         return new PurchaseReceipt(invoiceId, ticketId, now, flight.price(), payment.method(), seat,
                 TRAVEL_CLASS, luggage.size(), flights.findById(flight.id()));
+    }
+
+    @Override
+    public ClientFlights findFlights(int clientId) {
+        // The view repeats a segment once per bag; the map keeps the order of the rows.
+        Map<Integer, ClientFlight> segments = new LinkedHashMap<>();
+        for (ClientFlightRowEntity row : purchases.findFlightsByClient(clientId)) {
+            ClientFlight flight = segments.computeIfAbsent(row.segmentId(), id -> toFlight(row));
+            if (row.luggageNumber() != null) {
+                flight.luggage().add(new Luggage(row.luggageNumber(), row.luggageType(), row.weight(),
+                        row.length(), row.width(), row.height()));
+            }
+        }
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<ClientFlight> upcoming = new ArrayList<>();
+        List<ClientFlight> past = new ArrayList<>();
+        for (ClientFlight flight : segments.values()) {
+            // The departure time includes the delay, so a late flight stays upcoming.
+            boolean departed = !LocalDateTime.of(flight.date(), flight.departureTime()).isAfter(now);
+            (departed ? past : upcoming).add(flight);
+        }
+        return new ClientFlights(upcoming, past.reversed());
+    }
+
+    private static ClientFlight toFlight(ClientFlightRowEntity row) {
+        return new ClientFlight(row.ticketId(), row.invoiceId(), row.purchasedAt(), row.price(),
+                row.seat(), row.travelClass(), row.flightId(), row.routeNumber(), row.company(),
+                row.status(), row.date(), row.departureTime(), row.scheduledDepartureTime(),
+                row.arrivalTime(),
+                new FlightStop(row.originCode(), row.originAirport(), row.originCity(),
+                        row.departureTerminal(), row.departureGate()),
+                new FlightStop(row.destinationCode(), row.destinationAirport(), row.destinationCity(),
+                        row.arrivalTerminal(), row.arrivalGate()),
+                new ArrayList<>());
     }
 
     /** Seats are numbered 1A to 1F, then 2A, and so on up to the capacity of the aircraft. */

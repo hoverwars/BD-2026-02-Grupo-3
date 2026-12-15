@@ -6,6 +6,8 @@ export default [
   route("login", "routes/login.tsx"),
   route("home", "routes/home.tsx"),
   route("flights", "routes/flights.tsx"),
+  route("my-flights", "routes/my-flights.tsx"),
+  route("my-flights/:ticketId", "routes/my-flight.tsx"),
   route("checkout/:flightId", "routes/checkout.tsx"),
   // Component gallery: only registered outside of production builds.
   ...(process.env.NODE_ENV !== "production"

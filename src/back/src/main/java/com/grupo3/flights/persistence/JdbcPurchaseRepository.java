@@ -1,7 +1,9 @@
 package com.grupo3.flights.persistence;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -11,6 +13,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
+import com.grupo3.flights.model.ClientFlightRowEntity;
 import com.grupo3.flights.model.FlightSaleEntity;
 import com.grupo3.flights.model.InvoiceEntity;
 import com.grupo3.flights.model.SegmentEntity;
@@ -99,5 +102,49 @@ public class JdbcPurchaseRepository implements IPurchaseRepository {
                 .param("ticketId", segment.ticketId())
                 .param("flightId", segment.flightId())
                 .update();
+    }
+
+    @Override
+    public List<ClientFlightRowEntity> findFlightsByClient(int clientId) {
+        return jdbc.sql("""
+                SELECT *
+                FROM vista_vuelos_cliente
+                WHERE idCliente = :clientId
+                ORDER BY fecha, salida, idTrayecto, numeroMaleta
+                """)
+                .param("clientId", clientId)
+                .query((rs, rowNum) -> new ClientFlightRowEntity(
+                        rs.getInt("idBoleto"),
+                        rs.getInt("idFactura"),
+                        rs.getObject("fechaCompra", LocalDateTime.class),
+                        rs.getBigDecimal("precio"),
+                        rs.getInt("idTrayecto"),
+                        rs.getString("asiento"),
+                        rs.getString("clase"),
+                        rs.getInt("idVuelo"),
+                        rs.getString("estado"),
+                        rs.getObject("fecha", LocalDate.class),
+                        rs.getObject("salida", LocalTime.class),
+                        rs.getObject("salidaPlaneada", LocalTime.class),
+                        rs.getObject("llegada", LocalTime.class),
+                        rs.getString("numeroRuta"),
+                        rs.getString("compania"),
+                        rs.getString("origen"),
+                        rs.getString("aeropuertoOrigen"),
+                        rs.getString("ciudadOrigen"),
+                        rs.getString("terminalSalida"),
+                        rs.getString("puertaSalida"),
+                        rs.getString("destino"),
+                        rs.getString("aeropuertoDestino"),
+                        rs.getString("ciudadDestino"),
+                        rs.getString("terminalLlegada"),
+                        rs.getString("puertaLlegada"),
+                        rs.getString("numeroMaleta"),
+                        rs.getString("tipoMaleta"),
+                        rs.getBigDecimal("peso"),
+                        rs.getBigDecimal("largo"),
+                        rs.getBigDecimal("ancho"),
+                        rs.getBigDecimal("altura")))
+                .list();
     }
 }
