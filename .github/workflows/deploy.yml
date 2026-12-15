@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feat/deployment # Temporary: checks the deployment before the merge.
 
 concurrency:
   group: deploy
