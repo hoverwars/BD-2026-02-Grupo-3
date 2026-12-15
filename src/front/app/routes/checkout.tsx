@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLoaderData } from "react-router";
 import { CreditCard } from "lucide-react";
@@ -6,11 +6,13 @@ import { CreditCard } from "lucide-react";
 import type { Route } from "./+types/checkout";
 import { FlightTime } from "~/components/flight-time";
 import { FormField } from "~/components/form-field";
+import { Layover } from "~/components/layover";
 import {
   LuggageFields,
   toLuggageRequests,
   type LuggageDraft,
 } from "~/components/luggage-fields";
+import { RouteLine } from "~/components/route-line";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import {
@@ -24,26 +26,10 @@ import { Label } from "~/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import i18n from "~/i18n";
 import { api, ApiError } from "~/lib/api";
+import type { Flight, Itinerary } from "~/lib/flights";
 import { formatCOP } from "~/lib/format";
 import { requireClient } from "~/lib/session";
 import { useApiForm } from "~/lib/use-api-form";
-
-type FlightDetails = {
-  id: number;
-  routeNumber: string;
-  date: string;
-  departureTime: string;
-  scheduledDepartureTime: string;
-  arrivalTime: string;
-  scheduledArrivalTime: string;
-  price: number;
-  status: string;
-  company: string;
-  originCode: string;
-  originCity: string;
-  destinationCode: string;
-  destinationCity: string;
-};
 
 type Receipt = {
   invoiceId: number;
@@ -51,10 +37,9 @@ type Receipt = {
   purchasedAt: string;
   total: number;
   paymentMethod: PaymentMethod;
-  seat: string;
   travelClass: string;
   luggageCount: number;
-  flight: FlightDetails;
+  flights: { flight: Flight; seat: string }[];
 };
 
 const paymentMethods = ["TARJETA_CREDITO", "TARJETA_DEBITO"] as const;
@@ -68,14 +53,16 @@ export function meta() {
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   await requireClient();
+  const flightIds = params.flightIds.split("-").join(",");
   try {
-    return await api<FlightDetails>(
-      `/flights/${encodeURIComponent(params.flightId)}`,
+    const itinerary = await api<Itinerary>(
+      `/itineraries?flights=${encodeURIComponent(flightIds)}`,
     );
+    return { itinerary, error: null };
   } catch (error) {
-    // An unknown flight is shown as a message, not as a crash.
-    if (error instanceof ApiError && [400, 404].includes(error.status)) {
-      return null;
+    // An unknown flight or a lost connection is shown as a message, not as a crash.
+    if (error instanceof ApiError && [400, 404, 409].includes(error.status)) {
+      return { itinerary: null, error: error.code };
     }
     throw error;
   }
@@ -90,7 +77,7 @@ function Detail({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function FlightRows({ flight }: { flight: FlightDetails }) {
+function FlightRows({ flight }: { flight: Flight }) {
   const { t } = useTranslation();
   return (
     <>
@@ -143,8 +130,15 @@ function Invoice({ receipt }: { receipt: Receipt }) {
             label={t("checkout.purchasedAt")}
             value={receipt.purchasedAt.replace("T", " ")}
           />
-          <FlightRows flight={receipt.flight} />
-          <Detail label={t("checkout.seat")} value={receipt.seat} />
+          {receipt.flights.map(({ flight, seat }) => (
+            <div
+              key={flight.id}
+              className="flex flex-col gap-2 border-y-2 border-dashed border-input py-2"
+            >
+              <FlightRows flight={flight} />
+              <Detail label={t("checkout.seat")} value={seat} />
+            </div>
+          ))}
           <Detail label={t("checkout.travelClass")} value={receipt.travelClass} />
           <Detail label={t("luggage.title")} value={receipt.luggageCount} />
           <Detail
@@ -161,11 +155,48 @@ function Invoice({ receipt }: { receipt: Receipt }) {
   );
 }
 
+/** The journey being bought, flight by flight. */
+function Journey({ itinerary }: { itinerary: Itinerary }) {
+  const { t } = useTranslation();
+  const { flights, price } = itinerary;
+  const first = flights[0];
+  const last = flights[flights.length - 1];
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <RouteLine
+          codes={[first.originCode, ...flights.map((flight) => flight.destinationCode)]}
+          from={first.originCity}
+          to={last.destinationCity}
+        />
+        {flights.map((flight, index) => (
+          <Fragment key={flight.id}>
+            {index > 0 && (
+              <Layover
+                city={flight.originCity}
+                arrivalTime={flights[index - 1].arrivalTime}
+                departureTime={flight.departureTime}
+              />
+            )}
+            <dl className="flex flex-col gap-2 text-sm">
+              <FlightRows flight={flight} />
+            </dl>
+          </Fragment>
+        ))}
+        <dl className="border-t-2 border-dashed border-input pt-4 text-sm">
+          <Detail label={t("checkout.total")} value={formatCOP(price)} />
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
 function PurchaseForm({
-  flight,
+  itinerary,
   onPurchased,
 }: {
-  flight: FlightDetails;
+  itinerary: Itinerary;
   onPurchased: (receipt: Receipt) => void;
 }) {
   const { t } = useTranslation();
@@ -179,7 +210,7 @@ function PurchaseForm({
       await api<Receipt>("/purchases", {
         method: "POST",
         body: {
-          flightId: flight.id,
+          flightIds: itinerary.flights.map((flight) => flight.id),
           payment: {
             method: data.get("method"),
             cardHolder: data.get("cardHolder"),
@@ -269,7 +300,7 @@ function PurchaseForm({
           <CreditCard />
           {pending
             ? t("checkout.paying")
-            : t("checkout.pay", { amount: formatCOP(flight.price) })}
+            : t("checkout.pay", { amount: formatCOP(itinerary.price) })}
         </Button>
       </fieldset>
     </form>
@@ -278,7 +309,7 @@ function PurchaseForm({
 
 export default function Checkout() {
   const { t } = useTranslation();
-  const flight = useLoaderData<typeof clientLoader>();
+  const { itinerary, error } = useLoaderData<typeof clientLoader>();
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 
   return (
@@ -289,24 +320,14 @@ export default function Checkout() {
 
       <h1 className="font-heading text-4xl font-bold">{t("checkout.title")}</h1>
 
-      {!flight && <p role="alert">{t("errors.FLIGHT_NOT_FOUND")}</p>}
+      {error && <p role="alert">{t(`errors.${error}`)}</p>}
 
       {receipt && <Invoice receipt={receipt} />}
 
-      {flight && !receipt && (
+      {itinerary && !receipt && (
         <>
-          <Card>
-            <CardContent>
-              <dl className="flex flex-col gap-2 text-sm">
-                <FlightRows flight={flight} />
-                <Detail
-                  label={t("checkout.total")}
-                  value={formatCOP(flight.price)}
-                />
-              </dl>
-            </CardContent>
-          </Card>
-          <PurchaseForm flight={flight} onPurchased={setReceipt} />
+          <Journey itinerary={itinerary} />
+          <PurchaseForm itinerary={itinerary} onPurchased={setReceipt} />
         </>
       )}
     </main>

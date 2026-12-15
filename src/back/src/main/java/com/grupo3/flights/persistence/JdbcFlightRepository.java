@@ -1,9 +1,11 @@
 package com.grupo3.flights.persistence;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Repository;
 import com.grupo3.flights.model.Airport;
 import com.grupo3.flights.model.FlightDetailsEntity;
 import com.grupo3.flights.model.FlightSearchCriteria;
-import com.grupo3.flights.model.FlightSearchResult;
 
 @Repository
 public class JdbcFlightRepository
@@ -39,7 +40,7 @@ public class JdbcFlightRepository
     }
 
     @Override
-    public Optional<FlightDetailsEntity> findById(int flightId) {
+    public List<FlightDetailsEntity> findByIds(Collection<Integer> flightIds) {
         return jdbc.sql("""
                 SELECT v.idVuelo, v.ruta, v.fecha, v.salidaReal, v.llegadaReal, v.precio, v.estado,
                        r.salidaPlaneada, r.llegadaPlaneada,
@@ -51,9 +52,9 @@ public class JdbcFlightRepository
                 JOIN Compania c ON c.idCompania = v.compania
                 JOIN Aeropuerto origen ON origen.codigo_IATA = r.aeropuertaSalida
                 JOIN Aeropuerto destino ON destino.codigo_IATA = r.aeropuertaLlegada
-                WHERE v.idVuelo = :flightId
+                WHERE v.idVuelo IN (:flightIds)
                 """)
-                .param("flightId", flightId)
+                .param("flightIds", flightIds)
                 .query((rs, rowNum) -> new FlightDetailsEntity(
                         rs.getInt("idVuelo"),
                         rs.getString("ruta"),
@@ -69,77 +70,84 @@ public class JdbcFlightRepository
                         rs.getString("ciudadOrigen"),
                         rs.getString("destino"),
                         rs.getString("ciudadDestino")))
-                .optional();
+                .list();
     }
 
+    /** One query per number of flights (1, 2 and 3), joined end to end on their airports. */
     @Override
-    public List<FlightSearchResult> search(
-            FlightSearchCriteria criteria) {
+    public List<List<Integer>> searchItineraries(FlightSearchCriteria criteria, Duration minLayover) {
 
         String sql = """
-                SELECT
-                    v.idVuelo,
-                    r.numeroRuta,
-                    v.fecha,
-                    v.salidaReal,
-                    r.salidaPlaneada,
-                    v.llegadaReal,
-                    r.llegadaPlaneada,
-                    v.precio,
-                    v.estado,
-                    c.nombre AS compania,
-                    origen.codigo_IATA AS origen,
-                    origen.ciudad AS ciudadOrigen,
-                    destino.codigo_IATA AS destino,
-                    destino.ciudad AS ciudadDestino
-                FROM Vuelo v
-                INNER JOIN Ruta r
-                    ON v.ruta = r.numeroRuta
-                INNER JOIN Compania c
-                    ON v.compania = c.idCompania
-                INNER JOIN Aeropuerto origen
-                    ON r.aeropuertaSalida =
-                       origen.codigo_IATA
-                INNER JOIN Aeropuerto destino
-                    ON r.aeropuertaLlegada =
-                       destino.codigo_IATA
-                WHERE r.aeropuertaSalida = :origin
-                    AND r.aeropuertaLlegada = :destination
-                    AND v.fecha = :date
-                    AND v.estado IN ('Programado', 'Retrasado')
+                WITH disponibles AS (
+                    SELECT v.idVuelo AS id, v.precio,
+                           v.salidaReal AS salida, v.llegadaReal AS llegada,
+                           r.aeropuertaSalida AS origen, r.aeropuertaLlegada AS destino
+                    FROM Vuelo v
+                    JOIN Ruta r ON r.numeroRuta = v.ruta
+                    WHERE v.fecha = :date
+                      AND v.estado IN ('Programado', 'Retrasado')
+                )
+                SELECT vuelo1, vuelo2, vuelo3
+                FROM (
+                    SELECT a.id AS vuelo1, NULL AS vuelo2, NULL AS vuelo3,
+                           a.precio AS total, 1 AS vuelos, a.salida AS salida
+                    FROM disponibles a
+                    WHERE a.origen = :origin AND a.destino = :destination
+
+                    UNION ALL
+
+                    SELECT a.id, b.id, NULL, a.precio + b.precio, 2, a.salida
+                    FROM disponibles a
+                    JOIN disponibles b
+                      ON b.origen = a.destino
+                     AND b.salida >= ADDTIME(a.llegada, SEC_TO_TIME(:minLayover))
+                    WHERE a.origen = :origin AND b.destino = :destination
+                      AND a.destino <> :destination
+                      AND a.llegada > a.salida
+
+                    UNION ALL
+
+                    SELECT a.id, b.id, c.id, a.precio + b.precio + c.precio, 3, a.salida
+                    FROM disponibles a
+                    JOIN disponibles b
+                      ON b.origen = a.destino
+                     AND b.salida >= ADDTIME(a.llegada, SEC_TO_TIME(:minLayover))
+                    JOIN disponibles c
+                      ON c.origen = b.destino
+                     AND c.salida >= ADDTIME(b.llegada, SEC_TO_TIME(:minLayover))
+                    WHERE a.origen = :origin AND c.destino = :destination
+                      AND a.destino <> :destination
+                      AND b.destino NOT IN (:origin, :destination)
+                      AND a.llegada > a.salida
+                      AND b.llegada > b.salida
+                ) AS itinerarios
                 """;
 
         if (criteria.maxPrice() != null) {
-            sql += " AND v.precio <= :maxPrice ";
+            sql += " WHERE total <= :maxPrice ";
         }
 
-        sql += " ORDER BY v.precio ASC, v.idVuelo ASC";
+        sql += " ORDER BY total, vuelos, salida, vuelo1, vuelo2, vuelo3";
 
         var statement = jdbc.sql(sql)
                 .param("origin", criteria.origin())
                 .param("destination", criteria.destination())
-                .param("date", criteria.date());
+                .param("date", criteria.date())
+                .param("minLayover", minLayover.toSeconds());
 
         if (criteria.maxPrice() != null) {
             statement.param("maxPrice", criteria.maxPrice());
         }
 
-        return statement.query(
-                (rs, rowNum) -> new FlightSearchResult(
-                        rs.getInt("idVuelo"),
-                        rs.getString("numeroRuta"),
-                        rs.getObject("fecha", LocalDate.class),
-                        rs.getObject("salidaReal", LocalTime.class),
-                        rs.getObject("salidaPlaneada", LocalTime.class),
-                        rs.getObject("llegadaReal", LocalTime.class),
-                        rs.getObject("llegadaPlaneada", LocalTime.class),
-                        rs.getBigDecimal("precio"),
-                        rs.getString("estado"),
-                        rs.getString("compania"),
-                        rs.getString("origen"),
-                        rs.getString("ciudadOrigen"),
-                        rs.getString("destino"),
-                        rs.getString("ciudadDestino")
-                )).list();
+        return statement.query((rs, rowNum) -> {
+            List<Integer> flightIds = new ArrayList<>();
+            for (int column = 1; column <= 3; column++) {
+                int flightId = rs.getInt(column);
+                if (!rs.wasNull()) {
+                    flightIds.add(flightId);
+                }
+            }
+            return flightIds;
+        }).list();
     }
 }

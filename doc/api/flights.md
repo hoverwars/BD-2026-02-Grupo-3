@@ -1,6 +1,7 @@
 # Flights API
 
-Provides airport information and flight search with optional price filtering.
+Provides airport information and the search of direct and connecting journeys, with optional price
+filtering.
 
 ## Airports
 
@@ -17,18 +18,42 @@ Returns the list of airports ordered by city and IATA code.
 | origin | Yes | Origin airport IATA code |
 | destination | Yes | Destination airport IATA code |
 | date | Yes | Flight date (YYYY-MM-DD) |
-| maxPrice | No | Maximum price in COP |
+| maxPrice | No | Maximum price of the whole journey, in COP |
 
 Example:
 
 `GET /api/flights?origin=BOG&destination=MDE&date=2026-12-20&maxPrice=400000`
 
-## One flight
+The response is a list of journeys. `flights` is in travel order, `price` is their sum:
 
-`GET /api/flights/{flightId}`
+```json
+[
+  {
+    "flights": [
+      { "id": 42, "routeNumber": "AN001", "originCode": "BOG", "destinationCode": "MDE", "...": "..." },
+      { "id": 51, "routeNumber": "AN007", "originCode": "MDE", "destinationCode": "CLO", "...": "..." }
+    ],
+    "price": 540000
+  }
+]
+```
 
-Returns the flight shown on the checkout page, or `404` with `FLIGHT_NOT_FOUND`.
-Buying it is described in [purchases.md](purchases.md).
+## One journey
+
+`GET /api/itineraries?flights=42,51`
+
+Returns the journey made of these flights, in travel order, shown on the checkout page. Errors:
+`400` `REQUIRED_FIELD`, `404` `FLIGHT_NOT_FOUND`, `409` `INVALID_ITINERARY`. Buying it is described in
+[purchases.md](purchases.md).
+
+## Connections
+
+- A journey has at most three flights (two connections).
+- All its flights are on the same day.
+- Each flight leaves from the airport where the previous one landed, at least 45 minutes later. The
+  actual times are used, delay included.
+- An airport is visited once.
+- A delay announced after a purchase may break a connection: this is not handled.
 
 ## Business rules
 
@@ -40,12 +65,13 @@ Buying it is described in [purchases.md](purchases.md).
 - `departureTime` and `arrivalTime` are the actual times, delay included.
 - `scheduledDepartureTime` and `scheduledArrivalTime` are the times planned by the route. Both
   endpoints return them.
-- Results are ordered by ascending price and flight identifier.
-- A search without matching flights returns an empty list.
+- Results are ordered by ascending price, number of flights, departure and flight identifiers.
+- A search without matching journeys returns an empty list.
 
 ## Database
 
-Flight searches use hand-written SQL through Spring JdbcClient.
+Flight searches use hand-written SQL through Spring JdbcClient. Connections are computed by one query
+that joins the flights of the day with themselves, once per connection.
 
 Migration V5 adds composite indexes for airport pairs and flight search filters.
 

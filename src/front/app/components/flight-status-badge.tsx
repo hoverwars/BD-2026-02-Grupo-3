@@ -1,8 +1,6 @@
 import { Badge } from "~/components/ui/badge";
+import { CANCELLED, DELAYED } from "~/lib/flights";
 
-// Flight status as stored in the database
-export const DELAYED = "Retrasado";
-const CANCELLED = "Cancelado";
 
 /** Status of a flight, on a solid background so it also reads on coloured panels. */
 export function FlightStatusBadge({ status }: { status: string }) {

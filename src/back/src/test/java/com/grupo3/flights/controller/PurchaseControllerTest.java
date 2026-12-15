@@ -1,11 +1,14 @@
 package com.grupo3.flights.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,26 +55,13 @@ class PurchaseControllerTest {
     }
 
     @Test
-    void returnsOneFlight() throws Exception {
-        mockMvc.perform(get("/api/flights/" + flightId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(flightId))
-                .andExpect(jsonPath("$.originCode").exists())
-                .andExpect(jsonPath("$.price").isNumber());
-
-        mockMvc.perform(get("/api/flights/999999999"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("FLIGHT_NOT_FOUND"));
-    }
-
-    @Test
     void buysAFlight() throws Exception {
         purchase(session, flightId)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.invoiceId").isNumber())
                 .andExpect(jsonPath("$.ticketId").isNumber())
-                .andExpect(jsonPath("$.seat").value("1A"))
-                .andExpect(jsonPath("$.flight.id").value(flightId))
+                .andExpect(jsonPath("$.flights[0].seat").value("1A"))
+                .andExpect(jsonPath("$.flights[0].flight.id").value(flightId))
                 .andExpect(jsonPath("$.cardNumber").doesNotExist());
     }
 
@@ -118,14 +108,14 @@ class PurchaseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.past").isEmpty())
                 .andExpect(jsonPath("$.upcoming.length()").value(1))
-                .andExpect(jsonPath("$.upcoming[0].flightId").value(flightId))
-                .andExpect(jsonPath("$.upcoming[0].seat").value("1A"))
-                .andExpect(jsonPath("$.upcoming[0].departure.airport").isString())
-                .andExpect(jsonPath("$.upcoming[0].departure.terminal").isString())
-                .andExpect(jsonPath("$.upcoming[0].departure.gate").isString())
-                .andExpect(jsonPath("$.upcoming[0].arrival.airport").isString())
-                .andExpect(jsonPath("$.upcoming[0].arrival.terminal").isString())
-                .andExpect(jsonPath("$.upcoming[0].arrival.gate").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].flightId").value(flightId))
+                .andExpect(jsonPath("$.upcoming[0].flights[0].seat").value("1A"))
+                .andExpect(jsonPath("$.upcoming[0].flights[0].departure.airport").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].departure.terminal").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].departure.gate").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].arrival.airport").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].arrival.terminal").isString())
+                .andExpect(jsonPath("$.upcoming[0].flights[0].arrival.gate").isString())
                 .andExpect(jsonPath("$.upcoming[0].luggage").isEmpty());
     }
 
@@ -150,7 +140,7 @@ class PurchaseControllerTest {
 
         mockMvc.perform(get("/api/purchases").session(session))
                 .andExpect(jsonPath("$.upcoming").isEmpty())
-                .andExpect(jsonPath("$.past[0].flightId").value(flightId));
+                .andExpect(jsonPath("$.past[0].flights[0].flightId").value(flightId));
     }
 
     @Test
@@ -211,6 +201,56 @@ class PurchaseControllerTest {
                 .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
     }
 
+    @Test
+    void buysAConnectingJourneyAsOneTicket() throws Exception {
+        purchase(session, connection(), """
+                [{"type": "cabina", "weight": 8, "length": 50, "width": 30, "height": 20}]
+                """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.flights.length()").value(2));
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.upcoming.length()").value(1))
+                .andExpect(jsonPath("$.upcoming[0].cancellable").value(true))
+                .andExpect(jsonPath("$.upcoming[0].flights[*].routeNumber", contains("AN001", "AN007")))
+                .andExpect(jsonPath("$.upcoming[0].luggage.length()").value(1));
+    }
+
+    @Test
+    void cancelsEveryFlightOfAConnectingJourney() throws Exception {
+        purchase(session, connection(), "[]").andExpect(status().isCreated());
+
+        cancel(session, boughtTicket()).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.upcoming").isEmpty())
+                .andExpect(jsonPath("$.past").isEmpty());
+    }
+
+    @Test
+    void aStartedJourneyIsUpcomingButCannotBeCancelled() throws Exception {
+        purchase(session, connection(), "[]").andExpect(status().isCreated());
+        setFlight("fecha = '2000-01-01'");
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.past").isEmpty())
+                .andExpect(jsonPath("$.upcoming[0].cancellable").value(false));
+        cancel(session, boughtTicket())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TICKET_NOT_CANCELLABLE"));
+    }
+
+    /** Bogota to Cali through Medellin, tomorrow. The first flight is the one of the other tests. */
+    private List<Integer> connection() {
+        flightId = tomorrow("AN001");
+        return List.of(flightId, tomorrow("AN007"));
+    }
+
+    private int tomorrow(String route) {
+        return jdbc.sql("SELECT idVuelo FROM Vuelo WHERE ruta = :route AND fecha = CURRENT_DATE + INTERVAL 1 DAY")
+                .param("route", route).query(Integer.class).single();
+    }
+
     private int boughtTicket() {
         return jdbc.sql("SELECT boleto FROM Trayecto WHERE trayecto = :id")
                 .param("id", flightId).query(Integer.class).single();
@@ -235,13 +275,18 @@ class PurchaseControllerTest {
     }
 
     private ResultActions purchase(MockHttpSession client, int flight, String luggage) throws Exception {
+        return purchase(client, List.of(flight), luggage);
+    }
+
+    private ResultActions purchase(MockHttpSession client, List<Integer> flights, String luggage)
+            throws Exception {
         return mockMvc.perform(post("/api/purchases").session(client)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"flightId": %d,
+                        {"flightIds": %s,
                          "payment": {"method": "TARJETA_CREDITO", "cardHolder": "Ana Gomez",
                                      "cardNumber": "4242424242424242", "expiry": "12/99", "cvv": "123"},
                          "luggage": %s}
-                        """.formatted(flight, luggage)));
+                        """.formatted(flights, luggage)));
     }
 }

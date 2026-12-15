@@ -391,6 +391,17 @@ export default function DevComponents() {
               price={formatCOP(214500)}
               status={<Badge variant="warning">Pendiente</Badge>}
             />
+            <Ticket
+              from={{ code: "BOG", city: "Bogotá", time: "06:00" }}
+              to={{ code: "BGA", city: "Bucaramanga", time: "11:00" }}
+              via={["MDE", "CLO"]}
+              flight="AV-2041 · AV-1187 · AV-3302"
+              date="28 mar 2027"
+              seat="3A · 11F · 2B"
+              gate="A04"
+              price={formatCOP(712000)}
+              status={<Badge variant="secondary">Programado</Badge>}
+            />
           </div>
         </Section>
 

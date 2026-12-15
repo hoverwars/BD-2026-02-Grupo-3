@@ -3,17 +3,21 @@ package com.grupo3.flights.service;
 import java.util.List;
 
 import com.grupo3.flights.model.Airport;
-import com.grupo3.flights.model.FlightDetails;
-import com.grupo3.flights.model.FlightSearchResult;
+import com.grupo3.flights.model.Itinerary;
 
 public interface IFlightService {
 
     List<Airport> findAirports();
 
-    /** @throws BusinessException if there is no such flight */
-    FlightDetails findById(int flightId);
+    /**
+     * The journey made of these flights, in travel order.
+     *
+     * @throws BusinessException if a flight does not exist or they do not connect
+     */
+    Itinerary findItinerary(List<Integer> flightIds);
 
-    List<FlightSearchResult> search(
+    /** Direct and connecting journeys between two airports, cheapest first. */
+    List<Itinerary> search(
             String origin,
             String destination,
             String date,

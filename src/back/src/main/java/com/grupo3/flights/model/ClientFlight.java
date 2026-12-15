@@ -1,19 +1,10 @@
 package com.grupo3.flights.model;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.List;
 
-/** A flight bought by a client. */
+/** One of the flights of a ticket bought by a client. */
 public record ClientFlight(
-        int ticketId,
-        int invoiceId,
-        LocalDateTime purchasedAt,
-        BigDecimal price,
-        String seat,
-        String travelClass,
         int flightId,
         String routeNumber,
         String company,
@@ -23,7 +14,7 @@ public record ClientFlight(
         LocalTime scheduledDepartureTime,
         LocalTime arrivalTime,
         LocalTime scheduledArrivalTime,
+        String seat,
         FlightStop departure,
-        FlightStop arrival,
-        List<Luggage> luggage) {
+        FlightStop arrival) {
 }

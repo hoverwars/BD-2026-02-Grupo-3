@@ -21,14 +21,8 @@ export type Luggage = {
   height: number;
 };
 
-/** A flight bought by the client, as returned by GET /api/purchases. */
+/** One of the flights of a ticket. */
 export type ClientFlight = {
-  ticketId: number;
-  invoiceId: number;
-  purchasedAt: string;
-  price: number;
-  seat: string;
-  travelClass: string;
   flightId: number;
   routeNumber: string;
   company: string;
@@ -38,12 +32,25 @@ export type ClientFlight = {
   scheduledDepartureTime: string;
   arrivalTime: string;
   scheduledArrivalTime: string;
+  seat: string;
   departure: Stop;
   arrival: Stop;
+};
+
+/** A ticket bought by the client, as returned by GET /api/purchases. */
+export type ClientTicket = {
+  ticketId: number;
+  invoiceId: number;
+  purchasedAt: string;
+  price: number;
+  travelClass: string;
+  cancellable: boolean;
+  /** In travel order. */
+  flights: ClientFlight[];
   luggage: Luggage[];
 };
 
-export type ClientFlights = { upcoming: ClientFlight[]; past: ClientFlight[] };
+export type ClientFlights = { upcoming: ClientTicket[]; past: ClientTicket[] };
 
 export async function loadClientFlights(): Promise<ClientFlights> {
   await requireClient();
@@ -75,6 +82,14 @@ export function isDelayed(flight: ClientFlight): boolean {
     flight.departureTime !== flight.scheduledDepartureTime ||
     flight.arrivalTime !== flight.scheduledArrivalTime
   );
+}
+
+/** Airport codes of a ticket, in travel order. */
+export function airportCodes(flights: ClientFlight[]): string[] {
+  return [
+    flights[0].departure.airportCode,
+    ...flights.map((flight) => flight.arrival.airportCode),
+  ];
 }
 
 /** Gates are stored as "Puerta BOG-1": the label already says it is a gate. */

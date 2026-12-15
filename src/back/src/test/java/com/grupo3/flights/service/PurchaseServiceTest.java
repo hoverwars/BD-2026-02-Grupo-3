@@ -81,8 +81,8 @@ class PurchaseServiceTest {
     void writesInvoiceTicketSeatAndLuggage() {
         PurchaseReceipt receipt = buy(ACCEPTED_CARD, List.of(CABIN_BAG));
 
-        assertThat(receipt.seat()).isEqualTo("1A");
-        assertThat(receipt.total()).isEqualByComparingTo(receipt.flight().price());
+        assertThat(receipt.flights().getFirst().seat()).isEqualTo("1A");
+        assertThat(receipt.total()).isEqualByComparingTo(receipt.flights().getFirst().flight().price());
         assertThat(jdbc.sql("""
                 SELECT COUNT(*) FROM Factura f
                 JOIN Boleto b ON b.factura = f.idFactura AND b.cliente = f.cliente
@@ -105,7 +105,7 @@ class PurchaseServiceTest {
     void givesTheNextSeatToTheNextTicket() {
         buy(ACCEPTED_CARD, List.of());
 
-        assertThat(buy(ACCEPTED_CARD, List.of()).seat()).isEqualTo("1B");
+        assertThat(seatOf(buy(ACCEPTED_CARD, List.of()))).isEqualTo("1B");
     }
 
     @Test
@@ -187,7 +187,7 @@ class PurchaseServiceTest {
                 .isEqualTo(kept.ticketId());
         assertThat(jdbc.sql("SELECT idFactura FROM Factura").query(Integer.class).single())
                 .isEqualTo(kept.invoiceId());
-        assertThat(buy(ACCEPTED_CARD, List.of()).seat()).isEqualTo(cancelled.seat());
+        assertThat(seatOf(buy(ACCEPTED_CARD, List.of()))).isEqualTo(seatOf(cancelled));
     }
 
     @Test
@@ -227,6 +227,63 @@ class PurchaseServiceTest {
         }
     }
 
+    @Test
+    void aConnectingJourneyIsOneInvoiceAndTicketWithASeatPerFlight() {
+        PurchaseReceipt receipt = buy(connection(), ACCEPTED_CARD, List.of(CABIN_BAG));
+
+        assertThat(count("Factura")).isEqualTo(1);
+        assertThat(count("Boleto")).isEqualTo(1);
+        assertThat(count("Trayecto")).isEqualTo(2);
+        assertThat(count("Maleta")).isEqualTo(1);
+        assertThat(receipt.total()).isEqualByComparingTo(jdbc.sql(
+                        "SELECT SUM(v.precio) FROM Trayecto t JOIN Vuelo v ON v.idVuelo = t.trayecto")
+                .query(BigDecimal.class).single());
+    }
+
+    @Test
+    void aFullSecondFlightLeavesNothing() {
+        List<Integer> journey = connection();
+        int second = journey.getLast();
+        int originalPlane = jdbc.sql("SELECT avion FROM Vuelo WHERE idVuelo = :id")
+                .param("id", second).query(Integer.class).single();
+        jdbc.sql("INSERT INTO ModeloAvion VALUES (901, 'No seat', 0, 100, 'Test')").update();
+        jdbc.sql("INSERT INTO Avion VALUES (901, '2020-01-01', 901, 1)").update();
+        jdbc.sql("UPDATE Vuelo SET avion = 901 WHERE idVuelo = :id").param("id", second).update();
+
+        try {
+            assertRejected(ErrorCode.FLIGHT_FULL, () -> buy(journey, ACCEPTED_CARD, List.of(CABIN_BAG)));
+            assertNothingWritten();
+        } finally {
+            jdbc.sql("UPDATE Vuelo SET avion = :plane WHERE idVuelo = :id")
+                    .param("plane", originalPlane).param("id", second).update();
+            jdbc.sql("DELETE FROM Avion WHERE numAvion = 901").update();
+            jdbc.sql("DELETE FROM ModeloAvion WHERE idModeloAvion = 901").update();
+        }
+    }
+
+    @Test
+    void flightsThatDoNotConnectLeaveNothing() {
+        List<Integer> reversed = connection().reversed();
+
+        assertRejected(ErrorCode.INVALID_ITINERARY, () -> buy(reversed, ACCEPTED_CARD, List.of()));
+
+        assertNothingWritten();
+    }
+
+    /** Bogota to Cali through Medellin, tomorrow. */
+    private List<Integer> connection() {
+        return List.of(flightOfTomorrow("AN001"), flightOfTomorrow("AN007"));
+    }
+
+    private int flightOfTomorrow(String route) {
+        return jdbc.sql("SELECT idVuelo FROM Vuelo WHERE ruta = :route AND fecha = CURRENT_DATE + INTERVAL 1 DAY")
+                .param("route", route).query(Integer.class).single();
+    }
+
+    private static String seatOf(PurchaseReceipt receipt) {
+        return receipt.flights().getFirst().seat();
+    }
+
     private void assertStillBought() {
         for (String table : List.of("Factura", "Boleto", "Trayecto", "Maleta")) {
             assertThat(count(table)).as(table).isEqualTo(1);
@@ -234,7 +291,11 @@ class PurchaseServiceTest {
     }
 
     private PurchaseReceipt buy(String card, List<LuggageRequest> luggage) {
-        return service.purchase(clientId, new PurchaseRequest(flightId,
+        return buy(List.of(flightId), card, luggage);
+    }
+
+    private PurchaseReceipt buy(List<Integer> flightIds, String card, List<LuggageRequest> luggage) {
+        return service.purchase(clientId, new PurchaseRequest(flightIds,
                 new PaymentRequest("TARJETA_CREDITO", "Ana Gomez", card, "12/99", "123"), luggage));
     }
 

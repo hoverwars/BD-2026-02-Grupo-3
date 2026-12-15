@@ -3,14 +3,12 @@ package com.grupo3.flights.controller;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.grupo3.flights.model.Airport;
-import com.grupo3.flights.model.FlightDetails;
-import com.grupo3.flights.model.FlightSearchResult;
+import com.grupo3.flights.model.Itinerary;
 import com.grupo3.flights.service.IFlightService;
 
 @RestController
@@ -28,13 +26,18 @@ public class FlightController {
         return flightService.findAirports();
     }
 
-    @GetMapping("/flights/{flightId}")
-    public FlightDetails flight(@PathVariable("flightId") int flightId) {
-        return flightService.findById(flightId);
+    /** The journey bought at checkout: flight ids in travel order, separated by commas. */
+    @GetMapping("/itineraries")
+    public Itinerary itinerary(
+            @RequestParam(
+                    name = "flights",
+                    required = false) List<Integer> flights) {
+
+        return flightService.findItinerary(flights);
     }
 
     @GetMapping("/flights")
-    public List<FlightSearchResult> search(
+    public List<Itinerary> search(
             @RequestParam(
                     name = "origin",
                     required = false) String origin,
