@@ -42,6 +42,7 @@ public class JdbcFlightRepository
     public Optional<FlightDetailsEntity> findById(int flightId) {
         return jdbc.sql("""
                 SELECT v.idVuelo, v.ruta, v.fecha, v.salidaReal, v.llegadaReal, v.precio, v.estado,
+                       r.salidaPlaneada, r.llegadaPlaneada,
                        c.nombre AS compania,
                        origen.codigo_IATA AS origen, origen.ciudad AS ciudadOrigen,
                        destino.codigo_IATA AS destino, destino.ciudad AS ciudadDestino
@@ -58,7 +59,9 @@ public class JdbcFlightRepository
                         rs.getString("ruta"),
                         rs.getObject("fecha", LocalDate.class),
                         rs.getObject("salidaReal", LocalTime.class),
+                        rs.getObject("salidaPlaneada", LocalTime.class),
                         rs.getObject("llegadaReal", LocalTime.class),
+                        rs.getObject("llegadaPlaneada", LocalTime.class),
                         rs.getBigDecimal("precio"),
                         rs.getString("estado"),
                         rs.getString("compania"),
@@ -81,6 +84,7 @@ public class JdbcFlightRepository
                     v.salidaReal,
                     r.salidaPlaneada,
                     v.llegadaReal,
+                    r.llegadaPlaneada,
                     v.precio,
                     v.estado,
                     c.nombre AS compania,
@@ -128,6 +132,7 @@ public class JdbcFlightRepository
                         rs.getObject("salidaReal", LocalTime.class),
                         rs.getObject("salidaPlaneada", LocalTime.class),
                         rs.getObject("llegadaReal", LocalTime.class),
+                        rs.getObject("llegadaPlaneada", LocalTime.class),
                         rs.getBigDecimal("precio"),
                         rs.getString("estado"),
                         rs.getString("compania"),

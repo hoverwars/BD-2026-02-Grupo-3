@@ -4,6 +4,7 @@ import { Link, useLoaderData } from "react-router";
 import { CreditCard } from "lucide-react";
 
 import type { Route } from "./+types/checkout";
+import { FlightTime } from "~/components/flight-time";
 import { FormField } from "~/components/form-field";
 import {
   LuggageFields,
@@ -32,7 +33,9 @@ type FlightDetails = {
   routeNumber: string;
   date: string;
   departureTime: string;
+  scheduledDepartureTime: string;
   arrivalTime: string;
+  scheduledArrivalTime: string;
   price: number;
   status: string;
   company: string;
@@ -101,7 +104,22 @@ function FlightRows({ flight }: { flight: FlightDetails }) {
       />
       <Detail
         label={t("flights.date")}
-        value={`${flight.date} · ${flight.departureTime.slice(0, 5)} – ${flight.arrivalTime.slice(0, 5)}`}
+        value={
+          <>
+            {flight.date} ·{" "}
+            <FlightTime
+              kind="departure"
+              time={flight.departureTime}
+              scheduledTime={flight.scheduledDepartureTime}
+            />{" "}
+            –{" "}
+            <FlightTime
+              kind="arrival"
+              time={flight.arrivalTime}
+              scheduledTime={flight.scheduledArrivalTime}
+            />
+          </>
+        }
       />
       <Detail label={t("checkout.status")} value={flight.status} />
     </>

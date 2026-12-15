@@ -38,7 +38,8 @@ Buying it is described in [purchases.md](purchases.md).
 - Maximum price must be a positive integer when provided.
 - Only scheduled (`Programado`) and delayed (`Retrasado`) flights are returned.
 - `departureTime` and `arrivalTime` are the actual times, delay included.
-- `scheduledDepartureTime` is the departure time planned by the route.
+- `scheduledDepartureTime` and `scheduledArrivalTime` are the times planned by the route. Both
+  endpoints return them.
 - Results are ordered by ascending price and flight identifier.
 - A search without matching flights returns an empty list.
 

@@ -20,6 +20,7 @@ public record ClientFlightRowEntity(
         LocalTime departureTime,
         LocalTime scheduledDepartureTime,
         LocalTime arrivalTime,
+        LocalTime scheduledArrivalTime,
         String routeNumber,
         String company,
         String originCode,

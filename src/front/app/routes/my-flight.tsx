@@ -16,6 +16,7 @@ import {
 
 import type { Route } from "./+types/my-flight";
 import { FlightStatusBadge } from "~/components/flight-status-badge";
+import { FlightTime } from "~/components/flight-time";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
@@ -31,11 +32,10 @@ import {
 import i18n from "~/i18n";
 import { api } from "~/lib/api";
 import {
-  delayedFrom,
   formatDate,
   formatDuration,
-  formatTime,
   gateCode,
+  isDelayed,
   loadClientFlights,
   type ClientFlight,
   type Luggage,
@@ -60,7 +60,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
 function Hero({ flight }: { flight: ClientFlight }) {
   const { t } = useTranslation();
-  const scheduled = delayedFrom(flight);
 
   return (
     <section className="flex flex-col gap-6 rounded-3xl border-2 border-foreground bg-primary p-6 text-primary-foreground shadow-[5px_5px_0_var(--secondary)] md:p-8">
@@ -103,12 +102,24 @@ function Hero({ flight }: { flight: ClientFlight }) {
         <p className="font-heading text-lg font-semibold first-letter:uppercase">
           {formatDate(flight.date, "EEEE d 'de' MMMM 'de' yyyy")}
         </p>
-        {scheduled && (
-          <p className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-            {t("myFlights.delayed", {
-              scheduled,
-              actual: formatTime(flight.departureTime),
-            })}
+        {isDelayed(flight) && (
+          <p className="flex flex-wrap gap-x-3 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+            <span>
+              {t("myFlights.departure")}{" "}
+              <FlightTime
+                kind="departure"
+                time={flight.departureTime}
+                scheduledTime={flight.scheduledDepartureTime}
+              />
+            </span>
+            <span>
+              {t("myFlights.arrival")}{" "}
+              <FlightTime
+                kind="arrival"
+                time={flight.arrivalTime}
+                scheduledTime={flight.scheduledArrivalTime}
+              />
+            </span>
           </p>
         )}
       </div>
@@ -132,14 +143,16 @@ function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
 function TimelineStop({
   icon: Icon,
   title,
+  kind,
   time,
-  scheduled,
+  scheduledTime,
   stop,
 }: {
   icon: LucideIcon;
   title: string;
+  kind: "departure" | "arrival";
   time: string;
-  scheduled?: string;
+  scheduledTime: string;
   stop: Stop;
 }) {
   const { t } = useTranslation();
@@ -158,15 +171,8 @@ function TimelineStop({
           <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
             {title}
           </p>
-          <p className="flex items-baseline gap-2 font-heading text-3xl font-bold">
-            {scheduled && (
-              <>
-                <span className="sr-only">{t("flights.scheduledDeparture")}: </span>
-                <s className="text-xl font-medium text-muted-foreground">{scheduled}</s>
-                <span className="sr-only">{t("flights.actualDeparture")}: </span>
-              </>
-            )}
-            {formatTime(time)}
+          <p className="font-heading text-3xl font-bold [&_s]:text-xl [&_s]:font-medium [&_s]:text-muted-foreground">
+            <FlightTime kind={kind} time={time} scheduledTime={scheduledTime} />
           </p>
           <p className="font-medium">
             {stop.airport} ({stop.airportCode})
@@ -209,14 +215,17 @@ function FlightSection({ flight }: { flight: ClientFlight }) {
             <TimelineStop
               icon={PlaneTakeoff}
               title={t("myFlights.boarding")}
+              kind="departure"
               time={flight.departureTime}
-              scheduled={delayedFrom(flight)}
+              scheduledTime={flight.scheduledDepartureTime}
               stop={flight.departure}
             />
             <TimelineStop
               icon={PlaneLanding}
               title={t("myFlights.arrival")}
+              kind="arrival"
               time={flight.arrivalTime}
+              scheduledTime={flight.scheduledArrivalTime}
               stop={flight.arrival}
             />
           </ol>

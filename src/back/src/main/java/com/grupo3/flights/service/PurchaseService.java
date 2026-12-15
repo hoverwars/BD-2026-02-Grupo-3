@@ -135,7 +135,7 @@ public class PurchaseService implements IPurchaseService {
         return new ClientFlight(row.ticketId(), row.invoiceId(), row.purchasedAt(), row.price(),
                 row.seat(), row.travelClass(), row.flightId(), row.routeNumber(), row.company(),
                 row.status(), row.date(), row.departureTime(), row.scheduledDepartureTime(),
-                row.arrivalTime(),
+                row.arrivalTime(), row.scheduledArrivalTime(),
                 new FlightStop(row.originCode(), row.originAirport(), row.originCity(),
                         row.departureTerminal(), row.departureGate()),
                 new FlightStop(row.destinationCode(), row.destinationAirport(), row.destinationCity(),

@@ -96,6 +96,8 @@ export default {
     route: "Ruta",
     scheduledDeparture: "Salida prevista",
     actualDeparture: "Salida actual",
+    scheduledArrival: "Llegada prevista",
+    actualArrival: "Llegada actual",
   },
   checkout: {
     metaTitle: "Vuelos - Comprar vuelo",
@@ -137,9 +139,11 @@ export default {
     noPast: "No tienes vuelos pasados.",
     openDetails: "Ver el vuelo de {{from}} a {{to}}, {{date}}",
     notFound: "No encontramos este vuelo entre tus compras.",
-    delayed: "Retrasado: antes {{scheduled}}, ahora {{actual}}",
+    delayed:
+      "Retrasado: salida antes {{scheduledDeparture}}, ahora {{departure}}; llegada antes {{scheduledArrival}}, ahora {{arrival}}",
     itinerary: "Itinerario",
     boarding: "Embarque",
+    departure: "Salida",
     arrival: "Llegada",
     terminal: "Terminal",
     purchase: "Tu compra",

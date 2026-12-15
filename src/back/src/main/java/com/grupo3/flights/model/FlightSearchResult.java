@@ -11,6 +11,7 @@ public record FlightSearchResult(
         LocalTime departureTime,
         LocalTime scheduledDepartureTime,
         LocalTime arrivalTime,
+        LocalTime scheduledArrivalTime,
         BigDecimal price,
         String status,
         String company,

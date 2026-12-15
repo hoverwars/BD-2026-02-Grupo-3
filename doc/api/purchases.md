@@ -102,6 +102,7 @@ fake one would require refunding the charge if the commit failed.
       "departureTime": "08:00:00",
       "scheduledDepartureTime": "08:00:00",
       "arrivalTime": "09:00:00",
+      "scheduledArrivalTime": "09:00:00",
       "departure": { "airportCode": "BOG", "airport": "...", "city": "Bogota", "terminal": "...", "gate": "..." },
       "arrival": { "airportCode": "MDE", "airport": "...", "city": "Medellin", "terminal": "...", "gate": "..." },
       "luggage": [
@@ -116,7 +117,7 @@ fake one would require refunding the charge if the commit failed.
 - One element per flight of a ticket.
 - A flight is `past` once its departure time, delay included, is over. `upcoming` is ordered soonest
   first and `past` latest first.
-- The data is read from the view `vista_vuelos_cliente` (migration `V10`), which has one row per
+- The data is read from the view `vista_vuelos_cliente` (migrations `V10` and `V11`), which has one row per
   flight and bag.
 
 ## Cancellation
