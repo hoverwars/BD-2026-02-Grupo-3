@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Link, useLoaderData } from "react-router";
+import { Link, useLoaderData, useNavigate } from "react-router";
 import {
   Armchair,
   ArrowLeft,
@@ -16,8 +16,20 @@ import {
 
 import type { Route } from "./+types/my-flight";
 import { FlightStatusBadge } from "~/components/flight-status-badge";
+import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "~/components/ui/dialog";
 import i18n from "~/i18n";
+import { api } from "~/lib/api";
 import {
   delayedFrom,
   formatDate,
@@ -30,6 +42,7 @@ import {
   type Stop,
 } from "~/lib/client-flights";
 import { formatCOP } from "~/lib/format";
+import { useApiForm } from "~/lib/use-api-form";
 
 export function meta() {
   return [{ title: i18n.t("myFlights.detailMetaTitle") }];
@@ -279,6 +292,44 @@ function PurchaseCard({ flight }: { flight: ClientFlight }) {
   );
 }
 
+/** Cancels the whole ticket, after a confirmation. */
+function CancelTicket({ ticketId }: { ticketId: number }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pending, error, onSubmit } = useApiForm(async () => {
+    await api(`/purchases/${ticketId}`, { method: "DELETE" });
+    // Replaced, so going back does not open the deleted ticket.
+    await navigate("/my-flights", { replace: true });
+  });
+
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button variant="destructive" size="lg" className="self-center" />}>
+        {t("myFlights.cancel")}
+      </DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{t("myFlights.cancelTitle")}</DialogTitle>
+          <DialogDescription>{t("myFlights.cancelDescription")}</DialogDescription>
+        </DialogHeader>
+        {error && (
+          <p role="alert" className="text-destructive">
+            {t(`errors.${error.code}`)}
+          </p>
+        )}
+        <form onSubmit={onSubmit}>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>{t("myFlights.keep")}</DialogClose>
+            <Button type="submit" variant="destructive" disabled={pending}>
+              {t(pending ? "myFlights.cancelling" : "myFlights.cancelConfirm")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function MyFlight() {
   const { t } = useTranslation();
   const { flights, isPast } = useLoaderData<typeof clientLoader>();
@@ -304,6 +355,7 @@ export default function MyFlight() {
           ))}
           <LuggageCard luggage={first.luggage} />
           <PurchaseCard flight={first} />
+          {!isPast && <CancelTicket ticketId={first.ticketId} />}
         </>
       )}
     </main>

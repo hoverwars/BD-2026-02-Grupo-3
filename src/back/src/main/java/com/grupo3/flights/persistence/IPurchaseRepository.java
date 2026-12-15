@@ -1,5 +1,6 @@
 package com.grupo3.flights.persistence;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,6 +28,22 @@ public interface IPurchaseRepository {
     int insertTicket(TicketEntity ticket);
 
     void insertSegment(SegmentEntity segment);
+
+    /**
+     * Locks a ticket of a client until the end of the transaction.
+     *
+     * @return the id of its invoice, or empty if the client has no such ticket
+     */
+    Optional<Integer> lockTicket(int ticketId, int clientId);
+
+    /** Departure of each flight of a ticket, delay included. */
+    List<LocalDateTime> findDepartures(int ticketId);
+
+    void deleteSegments(int ticketId);
+
+    void deleteTicket(int ticketId);
+
+    void deleteInvoice(int invoiceId);
 
     /** Rows of the flights bought by a client, ordered by departure, then segment and bag. */
     List<ClientFlightRowEntity> findFlightsByClient(int clientId);

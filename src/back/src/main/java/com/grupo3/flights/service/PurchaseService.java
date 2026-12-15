@@ -89,6 +89,25 @@ public class PurchaseService implements IPurchaseService {
                 TRAVEL_CLASS, luggage.size(), flights.findById(flight.id()));
     }
 
+    /** A ticket can be cancelled until its first flight departs, delay included. */
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void cancel(int clientId, int ticketId) {
+        // The lock makes a second cancellation of the ticket wait, then not find it.
+        int invoiceId = purchases.lockTicket(ticketId, clientId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.TICKET_NOT_FOUND));
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (purchases.findDepartures(ticketId).stream().anyMatch(departure -> !departure.isAfter(now))) {
+            throw new BusinessException(ErrorCode.TICKET_NOT_CANCELLABLE);
+        }
+
+        // Each row is deleted before the one its foreign key points to.
+        luggageService.removeFromTicket(ticketId);
+        purchases.deleteSegments(ticketId);
+        purchases.deleteTicket(ticketId);
+        purchases.deleteInvoice(invoiceId);
+    }
+
     @Override
     public ClientFlights findFlights(int clientId) {
         // The view repeats a segment once per bag; the map keeps the order of the rows.

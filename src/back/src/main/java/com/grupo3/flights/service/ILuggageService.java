@@ -10,4 +10,6 @@ public interface ILuggageService {
             int ticketId,
             List<LuggageRequest> luggage
     );
+
+    void removeFromTicket(int ticketId);
 }

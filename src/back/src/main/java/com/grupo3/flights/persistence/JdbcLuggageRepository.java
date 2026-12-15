@@ -50,4 +50,11 @@ public class JdbcLuggageRepository
                 .param("ticketId", ticketId)
                 .update();
     }
+
+    @Override
+    public void deleteByTicket(int ticketId) {
+        jdbc.sql("DELETE FROM Maleta WHERE boleto = :ticketId")
+                .param("ticketId", ticketId)
+                .update();
+    }
 }

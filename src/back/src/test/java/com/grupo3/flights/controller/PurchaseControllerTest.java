@@ -1,6 +1,7 @@
 package com.grupo3.flights.controller;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -172,6 +173,51 @@ class PurchaseControllerTest {
         mockMvc.perform(get("/api/purchases"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
+    }
+
+    @Test
+    void cancelsATicketOfADelayedFlight() throws Exception {
+        purchase(session, flightId).andExpect(status().isCreated());
+        setFlight("estado = 'Retrasado'");
+
+        cancel(session, boughtTicket()).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/purchases").session(session))
+                .andExpect(jsonPath("$.upcoming").isEmpty())
+                .andExpect(jsonPath("$.past").isEmpty());
+    }
+
+    @Test
+    void rejectsAnUnknownTicket() throws Exception {
+        cancel(session, 999999999)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TICKET_NOT_FOUND"));
+    }
+
+    @Test
+    void cannotCancelADepartedFlight() throws Exception {
+        purchase(session, flightId).andExpect(status().isCreated());
+        setFlight("fecha = '2000-01-01'");
+
+        cancel(session, boughtTicket())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TICKET_NOT_CANCELLABLE"));
+    }
+
+    @Test
+    void cancellingRequiresALoggedInClient() throws Exception {
+        cancel(new MockHttpSession(), 1)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("NOT_AUTHENTICATED"));
+    }
+
+    private int boughtTicket() {
+        return jdbc.sql("SELECT boleto FROM Trayecto WHERE trayecto = :id")
+                .param("id", flightId).query(Integer.class).single();
+    }
+
+    private ResultActions cancel(MockHttpSession client, int ticketId) throws Exception {
+        return mockMvc.perform(delete("/api/purchases/" + ticketId).session(client));
     }
 
     private void assertNotAvailable() throws Exception {

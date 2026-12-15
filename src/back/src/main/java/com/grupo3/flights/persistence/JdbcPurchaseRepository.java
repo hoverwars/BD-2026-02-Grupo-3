@@ -105,6 +105,56 @@ public class JdbcPurchaseRepository implements IPurchaseRepository {
     }
 
     @Override
+    public Optional<Integer> lockTicket(int ticketId, int clientId) {
+        return jdbc.sql("""
+                SELECT factura
+                FROM Boleto
+                WHERE idBoleto = :ticketId AND cliente = :clientId
+                FOR UPDATE
+                """)
+                .param("ticketId", ticketId)
+                .param("clientId", clientId)
+                .query(Integer.class)
+                .optional();
+    }
+
+    @Override
+    public List<LocalDateTime> findDepartures(int ticketId) {
+        return jdbc.sql("""
+                SELECT v.fecha, v.salidaReal
+                FROM Trayecto t
+                JOIN Vuelo v ON v.idVuelo = t.trayecto
+                WHERE t.boleto = :ticketId
+                """)
+                .param("ticketId", ticketId)
+                .query((rs, rowNum) -> LocalDateTime.of(
+                        rs.getObject("fecha", LocalDate.class),
+                        rs.getObject("salidaReal", LocalTime.class)))
+                .list();
+    }
+
+    @Override
+    public void deleteSegments(int ticketId) {
+        jdbc.sql("DELETE FROM Trayecto WHERE boleto = :ticketId")
+                .param("ticketId", ticketId)
+                .update();
+    }
+
+    @Override
+    public void deleteTicket(int ticketId) {
+        jdbc.sql("DELETE FROM Boleto WHERE idBoleto = :ticketId")
+                .param("ticketId", ticketId)
+                .update();
+    }
+
+    @Override
+    public void deleteInvoice(int invoiceId) {
+        jdbc.sql("DELETE FROM Factura WHERE idFactura = :invoiceId")
+                .param("invoiceId", invoiceId)
+                .update();
+    }
+
+    @Override
     public List<ClientFlightRowEntity> findFlightsByClient(int clientId) {
         return jdbc.sql("""
                 SELECT *

@@ -1,12 +1,14 @@
 # Purchases API
 
-A logged-in client buys one ticket for one flight, with optional luggage, and lists the flights bought.
+A logged-in client buys one ticket for one flight, with optional luggage, lists the flights bought and
+cancels tickets.
 
 | Route                             | Success                          |
 |-----------------------------------|----------------------------------|
 | `GET /api/flights/{flightId}`     | `200`, the flight to buy         |
 | `POST /api/purchases`             | `201`, receipt (session required) |
 | `GET /api/purchases`              | `200`, the flights bought (session required) |
+| `DELETE /api/purchases/{ticketId}` | `204`, the ticket is cancelled (session required) |
 
 ## Request
 
@@ -117,6 +119,17 @@ fake one would require refunding the charge if the commit failed.
 - The data is read from the view `vista_vuelos_cliente` (migration `V10`), which has one row per
   flight and bag.
 
+## Cancellation
+
+`DELETE /api/purchases/{ticketId}` cancels a ticket of the logged-in client. It has no body.
+
+- A ticket can be cancelled until its flight departs, delay included.
+- Its luggage (`Maleta`), seat (`Trayecto`), ticket (`Boleto`) and invoice (`Factura`) are deleted, in
+  that order, in one transaction: if any step fails, nothing is deleted.
+- The seat is free again and the flight stays on sale.
+- The payment is fake, so nothing is refunded.
+- The ticket of another client is reported as not found.
+
 ## Errors
 
 Same format as the [clients API](clients.md#errors).
@@ -126,5 +139,5 @@ Same format as the [clients API](clients.md#errors).
 | `400`  | `REQUIRED_FIELD`, `FIELD_TOO_LONG`, `INVALID_PAYMENT_METHOD`, `INVALID_CARD_NUMBER`, `INVALID_CARD_EXPIRY`, `INVALID_CVV`, `INVALID_LUGGAGE`, `INVALID_REQUEST` |
 | `401`  | `NOT_AUTHENTICATED` |
 | `402`  | `PAYMENT_DECLINED` |
-| `404`  | `FLIGHT_NOT_FOUND` |
-| `409`  | `FLIGHT_NOT_AVAILABLE`, `FLIGHT_FULL` |
+| `404`  | `FLIGHT_NOT_FOUND`, `TICKET_NOT_FOUND` |
+| `409`  | `FLIGHT_NOT_AVAILABLE`, `FLIGHT_FULL`, `TICKET_NOT_CANCELLABLE` |

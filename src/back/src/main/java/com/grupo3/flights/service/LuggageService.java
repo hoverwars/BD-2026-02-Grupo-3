@@ -44,6 +44,12 @@ public class LuggageService implements ILuggageService {
         }
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeFromTicket(int ticketId) {
+        repository.deleteByTicket(ticketId);
+    }
+
     private void validate(LuggageRequest item) {
 
         if (item == null
